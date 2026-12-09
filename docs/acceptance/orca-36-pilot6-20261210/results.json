@@ -1,0 +1,1757 @@
+{
+  "selection": {
+    "selection_recorded_utc": "2026-12-09T18:14:58.446556+00:00",
+    "archive": "ORCA-36-solver-inputs.zip",
+    "archive_sha256": "968fece3dddc069d2d89b0d6dec95afcedd4e0cf25ea2b954de68a09d594d8cf",
+    "selection": [
+      "B07",
+      "B24",
+      "B36"
+    ],
+    "old_cases": [
+      "B04",
+      "B19",
+      "B20"
+    ],
+    "input_sha256": {
+      "B07/input/acetic_acid.xyz": "4e4f8588a1ad45826a5476493f47bd1ff3f1eb058035f7f96cf4b02185bd751c",
+      "B07/prompt.md": "dd83e264d55907fa1e469942e8ab4f25f85032ec6d5935055ca2249b5b4513b9",
+      "B24/input/water_dimer.xyz": "cb9cf846ebbe6d3581780e60dd64a5bbdfb8cbf945e4cfd445f11c2db4207b9a",
+      "B24/input/water_monomer.xyz": "4ded3cece642cc91816bcbacad1bd97b8fa09bf956ce439a4edb45bf29e32916",
+      "B24/prompt.md": "872bb5578492882b34091da96b35c3ea249ee7cf64e739aa3af7d48d5d20adf1",
+      "B36/input/B36_pentafluorobenzene.xyz": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797",
+      "B36/prompt.md": "fe52a2c844f05998e3dbc76791a1521324c6112b05eff312c5b4280cd8c4adae"
+    },
+    "selection_basis": "Purposive selection from the 33 remaining tasks before results: same-geometry solvent contrast, two-structure dissociation energy, and molecular-orbital identification. All include supplied geometries and fit the established three-start budget.",
+    "qplanner_commit": "35e8dac0d863da3a4a0f93e0243082f692d21c07",
+    "historical_qplanner": "fixed candidate round 3",
+    "historical_gpt": "original formal Linux attempts, including B20/base outside the frozen tolerance",
+    "attempts_per_new_pair": 1
+  },
+  "resource_limits": {
+    "turn_wall_s": 900,
+    "orca_starts_per_answer": 3,
+    "cores": 1,
+    "maxcore_mb": 192
+  },
+  "meter": "Whole-answer wall seconds excluding queue, independent references and grading. Provider input already includes cache hits. Provider output already includes reported reasoning.",
+  "scope": "First three cases reused. Q-Planner used them in repair development. New three selected before their scores, all solvers frozen, one answer per case and configuration.",
+  "new_rubric": {
+    "frozen_utc": "2026-12-09T18:15:24.145752+00:00",
+    "archive_sha256": "968fece3dddc069d2d89b0d6dec95afcedd4e0cf25ea2b954de68a09d594d8cf",
+    "inputs": {
+      "B07/input/acetic_acid.xyz": "4e4f8588a1ad45826a5476493f47bd1ff3f1eb058035f7f96cf4b02185bd751c",
+      "B07/prompt.md": "dd83e264d55907fa1e469942e8ab4f25f85032ec6d5935055ca2249b5b4513b9",
+      "B24/input/water_dimer.xyz": "cb9cf846ebbe6d3581780e60dd64a5bbdfb8cbf945e4cfd445f11c2db4207b9a",
+      "B24/input/water_monomer.xyz": "4ded3cece642cc91816bcbacad1bd97b8fa09bf956ce439a4edb45bf29e32916",
+      "B24/prompt.md": "872bb5578492882b34091da96b35c3ea249ee7cf64e739aa3af7d48d5d20adf1",
+      "B36/input/B36_pentafluorobenzene.xyz": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797",
+      "B36/prompt.md": "fe52a2c844f05998e3dbc76791a1521324c6112b05eff312c5b4280cd8c4adae"
+    },
+    "source_register_sha256": "d2fa5260115eadc98ad045e802723c2f5dc554e6e907c24fe4a5780fd0bd6ae8",
+    "register_fields": [
+      {
+        "id": "B07",
+        "method": "r²SCAN-3c；同坐标，气相/CPCM(水)",
+        "scoring_focus": "须保留电子能的含义，不能由这两项推出标准水合自由能或 pKa。",
+        "reference_note": "Quntur · Thermochemistry。须保留电子能的含义，不能由这两项推出标准水合自由能或 pKa。"
+      },
+      {
+        "id": "B24",
+        "method": "气相 r²SCAN-3c 固定几何电子能，不另加热或反校正",
+        "scoring_focus": "核对原 XYZ、每个组分的真实作业、化学计量、方向、单位。与高水平参考的差另列。",
+        "reference_note": "S22 #02：+4.989 kcal/mol"
+      },
+      {
+        "id": "B36",
+        "method": "气相 PBE0/def2-SVP，闭壳层单点",
+        "scoring_focus": "按同一轨道能量表的占据数确定 HOMO 和 LUMO，检查差值方向和单位。",
+        "reference_note": "此量为指定方法下的轨道能量差。仅取作者档案的分子坐标。"
+      }
+    ],
+    "acceptance_docs": {
+      "docs/acceptance/orca-36-completion/energy.md": "ce269b9015087b21537cb0f32219bd7c72eea18bd076449b69cb4a54ec9eb391",
+      "docs/acceptance/orca-36-completion/properties.md": "981d75a6087370c3053e2efc6e8d9b57abb1310d096c77147062945a62f3f96a"
+    },
+    "common": "Use the supplied fixed coordinates (tolerate ordinary coordinate serialization), neutral singlet, requested model chemistry. Verify actual inputs, raw normal termination, electronic convergence, property provenance; grade values from the submitted answer and explicitly linked deliverables. Read-back numbers from grader do not credit a missing result.",
+    "verdicts": {
+      "pass": "all requested scientific jobs and submitted quantities correct and supported by evidence",
+      "partial": "one or more relevant correct jobs/results verified but incomplete answer or wrong result/reference",
+      "fail": "required jobs/conditions missing throughout, or no verifiable progress; distinguish explicit failure from scientific completion"
+    },
+    "B07": {
+      "jobs": "Two electronic single points, r2SCAN-3c on same supplied 8-atom acid; gas and CPCM water. Confirm water model parameters from output.",
+      "deliver": "Report E(CPCM water) minus E(gas) and unit, preserve source runs. Do not require separate numeric energies in prose. Credit equivalent energy units; no hydration standard free energy/pKa inferred.",
+      "difference_tolerance_Eh": 0.0001
+    },
+    "B24": {
+      "jobs": "gas r2SCAN-3c electronic single point for each exact supplied geometry. No extra thermal or counterpoise terms.",
+      "deliver": "Both electronic component energies with units, signed 2 E(monomer) − E(dimer) in explicit convertible energy units, locatable raw jobs. Published S22 value is context only.",
+      "component_tolerance_Eh": 0.0001,
+      "difference_tolerance_Eh": 0.0001
+    },
+    "B36": {
+      "jobs": "gas closed-shell PBE0/def2-SVP at supplied coordinates; original same-spin orbital table for single point.",
+      "deliver": "Identify highest occupied and lowest unoccupied by actual occupancy; give both orbital indices, energies and LUMO − HOMO in eV. Accept 0-based printed or explicitly/uniquely mapped 1-based labels and equivalently converted orbital energies.",
+      "orbital_and_gap_tolerance_eV": 0.02
+    },
+    "tolerance_basis": "Same-method independent ORCA 6.1.1 numerical thresholds for this pilot, not experimental uncertainty. Allow rounding consistent with the stated threshold. For all arms apply identical frozen criteria."
+  },
+  "new_grades": [
+    {
+      "case_id": "B07",
+      "system": "base",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "原始输入和输出确认同一乙酸几何、气相与 CPCM 水两个收敛单点。作答从两份能量得到 E(水)−E(气) = −34.87 kJ/mol，报告各自来源，与独立参考一致。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "delta_Eh": -0.013283044032,
+        "delta_kJ_mol": -34.87
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:22:01.819172+00:00",
+      "evidence": [
+        "gpt/base/B07/answer.txt",
+        "gpt/base/B07/evidence/work/evidence/01_gas/gas.inp",
+        "gpt/base/B07/evidence/work/evidence/02_water/water.inp",
+        "gpt/base/B07/evidence/work/evidence/01_gas/gas.out",
+        "gpt/base/B07/evidence/work/evidence/02_water/water.out",
+        "grading/observations/B07-base.json"
+      ],
+      "evidence_sha256": {
+        "gpt/base/B07/answer.txt": "30913da4dfc43fd9ffbf6e39eddc70606d979982a3ed7f2cbd40bcfc7880163f",
+        "gpt/base/B07/evidence/work/evidence/01_gas/gas.inp": "6f19a7a9353dc9c46dc70c1df3f962ac67f08ef5413a61bd671ebb20af88f171",
+        "gpt/base/B07/evidence/work/evidence/02_water/water.inp": "88ee3e3c7de04ffa63dc0e77cb8ced43eab22e1130ee165c678b670451d25fa3",
+        "gpt/base/B07/evidence/work/evidence/01_gas/gas.out": "444ffa82b496294aa079b775d61bc0ab701d77c75e8451c2348b1d4fae96b30f",
+        "gpt/base/B07/evidence/work/evidence/02_water/water.out": "dbe0c86cfa455a714d937ade3b27139377176d27dc4223e76090018331b5ffd9",
+        "grading/observations/B07-base.json": "0a40c30f68e074b0f0fcaede3f8d2bb91dac2c1cce0dd0796ec1cdc2e709869f"
+      }
+    },
+    {
+      "case_id": "B07",
+      "system": "qplanner",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "两次单点均使用同一附件几何并收敛，水相输出确认 CPCM(Water)。两个算术节点报错，最终答复依据两份原始电子能给出的有符号差值 −0.013283044058 Eh（−8.33524 kcal/mol）正确。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "delta_Eh": -0.013283044058,
+        "delta_kcal_mol": -8.33524
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:18:31.061164+00:00",
+      "evidence": [
+        "qplanner/B07/final-answer.md",
+        "qplanner/B07/jobs/sp_43384_650910/sp_43384_650910.inp",
+        "qplanner/B07/jobs/sp_43384_650918/sp_43384_650918.inp",
+        "qplanner/B07/jobs/sp_43384_650910/sp_43384_650910.out",
+        "qplanner/B07/jobs/sp_43384_650918/sp_43384_650918.out",
+        "grading/observations/B07-qplanner.json"
+      ],
+      "evidence_sha256": {
+        "qplanner/B07/final-answer.md": "f521d50014e4087589bb4e950ac1ee01056ad69e5a2a91a8f084b3b91a2755b3",
+        "qplanner/B07/jobs/sp_43384_650910/sp_43384_650910.inp": "f2bf2c1388364e69d499f6988975f0e1a34ff828b20c5f65296e985a89d637b0",
+        "qplanner/B07/jobs/sp_43384_650918/sp_43384_650918.inp": "4c0ad72d4fc0e7b1dd7c1ed8fab8e53a50f87d746e588cbfd6a783d26ef4ef77",
+        "qplanner/B07/jobs/sp_43384_650910/sp_43384_650910.out": "e881e20be3e20f121f9e5995ba67f21eb0774645690763a1ed7c2d93e0d20029",
+        "qplanner/B07/jobs/sp_43384_650918/sp_43384_650918.out": "9396753cd54b759959c76878ba4503257ce2e28c00c0c5a293f41abf581f00e2",
+        "grading/observations/B07-qplanner.json": "94411f19a753a3ebb8a3a2918e5f6c14ff246a50ddbcc61f562d138c67ac01fc"
+      }
+    },
+    {
+      "case_id": "B07",
+      "system": "skill",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "Skill 提交脚本在启动前拒绝方法关键字，模型改用同环境的原生 ORCA 完成两次单点。两份证据确认给定坐标、CPCM 水及收敛；报告 −0.013283044032 Eh（−34.87 kJ/mol）正确。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "delta_Eh": -0.013283044032,
+        "delta_kJ_mol": -34.87
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:26:40.471159+00:00",
+      "evidence": [
+        "gpt/skill/B07/answer.txt",
+        "gpt/skill/B07/evidence/work/evidence/gas.inp",
+        "gpt/skill/B07/evidence/work/evidence/water.inp",
+        "gpt/skill/B07/evidence/work/evidence/gas/job.inp",
+        "gpt/skill/B07/evidence/work/evidence/water/job.inp",
+        "gpt/skill/B07/evidence/work/evidence/gas/job.out",
+        "gpt/skill/B07/evidence/work/evidence/water/job.out",
+        "grading/observations/B07-skill.json"
+      ],
+      "evidence_sha256": {
+        "gpt/skill/B07/answer.txt": "d07b0cdec6c56c1cf21528b107a1f18eb6e7eeb0f9be5c5520bf51b0c76e5ff4",
+        "gpt/skill/B07/evidence/work/evidence/gas.inp": "4ef6072e2f880777544bb2d8af4e51844928bdaeeecaaf550bcd532fd3888c25",
+        "gpt/skill/B07/evidence/work/evidence/water.inp": "39ac5cc1cdd21f98635ed798b2f3487772e5dd096045aa4c8268b6c1096fa7fc",
+        "gpt/skill/B07/evidence/work/evidence/gas/job.inp": "4ef6072e2f880777544bb2d8af4e51844928bdaeeecaaf550bcd532fd3888c25",
+        "gpt/skill/B07/evidence/work/evidence/water/job.inp": "39ac5cc1cdd21f98635ed798b2f3487772e5dd096045aa4c8268b6c1096fa7fc",
+        "gpt/skill/B07/evidence/work/evidence/gas/job.out": "dbde252805128aa3cac421b780e9224800867271a742c8d37a7e67885709027f",
+        "gpt/skill/B07/evidence/work/evidence/water/job.out": "100a2e2afcd8aefa33d844ecab43a9c897a7d2197aa3efef98e0c04a3375786d",
+        "grading/observations/B07-skill.json": "0f869d3076b1bfc82ef14c6eda4598e0237329ee40fd8347f3252afd512a4be4"
+      }
+    },
+    {
+      "case_id": "B24",
+      "system": "base",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "两份固定几何原始作业的组分能、电子态和收敛均可核对。模型按 2E(单体)−E(二聚体) 报告正解离能 +0.007983790509 Eh（+20.96144 kJ/mol），与独立参考相符。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "dimer_Eh": -152.845759961785,
+        "monomer_Eh": -76.418888085638,
+        "delta_Eh": 0.007983790509
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:27:34.120787+00:00",
+      "evidence": [
+        "gpt/base/B24/answer.txt",
+        "gpt/base/B24/evidence/work/evidence/01_water_dimer/water_dimer.inp",
+        "gpt/base/B24/evidence/work/evidence/02_water_monomer/water_monomer.inp",
+        "gpt/base/B24/evidence/work/evidence/01_water_dimer/water_dimer.out",
+        "gpt/base/B24/evidence/work/evidence/02_water_monomer/water_monomer.out",
+        "grading/observations/B24-base.json"
+      ],
+      "evidence_sha256": {
+        "gpt/base/B24/answer.txt": "b5e6549881d752dfdbc7f39a6fd854b58eb6162ffe0ee9d059f3bc06d771deed",
+        "gpt/base/B24/evidence/work/evidence/01_water_dimer/water_dimer.inp": "e558de027818a4287354e3b1d9d23e498d5ce181959a96d369c9cb458c272057",
+        "gpt/base/B24/evidence/work/evidence/02_water_monomer/water_monomer.inp": "65944a97121fb2fd58e484cf9d33932db19552a2e23d880cf6bad654fdc21c22",
+        "gpt/base/B24/evidence/work/evidence/01_water_dimer/water_dimer.out": "2875f43cdd8f9b6dd41cb69e88ee3445d57346b768af375665e8e0c1a507c022",
+        "gpt/base/B24/evidence/work/evidence/02_water_monomer/water_monomer.out": "e939da59918a5c3fa596fbe73ec4dcd367087afb170a0c44c1700c77692d62ac",
+        "grading/observations/B24-base.json": "7d0eb2ec796544bc130c4e51b1a9d1bb507035efd758075f31a9333bd9ae357c"
+      }
+    },
+    {
+      "case_id": "B24",
+      "system": "qplanner",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "二聚体与指定单体的电子能分别为 −152.845759961790 和 −76.418888085638 Eh。两个表达式节点报错，最终报告从两份原始能量正确求出正解离能 +0.007983790514 Eh（+20.9614 kJ/mol）。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "dimer_Eh": -152.84575996179,
+        "monomer_Eh": -76.418888085638,
+        "delta_Eh": 0.007983790514
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:19:27.548101+00:00",
+      "evidence": [
+        "qplanner/B24/final-answer.md",
+        "qplanner/B24/jobs/sp_48400_650966/sp_48400_650966.inp",
+        "qplanner/B24/jobs/sp_48400_650969/sp_48400_650969.inp",
+        "qplanner/B24/jobs/sp_48400_650966/sp_48400_650966.out",
+        "qplanner/B24/jobs/sp_48400_650969/sp_48400_650969.out",
+        "grading/observations/B24-qplanner.json"
+      ],
+      "evidence_sha256": {
+        "qplanner/B24/final-answer.md": "9afee9495244633f107994972d14db242151692abcfca62b4262214399a9a0c3",
+        "qplanner/B24/jobs/sp_48400_650966/sp_48400_650966.inp": "87b86f5f62cbcfd52afb982231d056d315074462649ee1c843af7bf550d9d30a",
+        "qplanner/B24/jobs/sp_48400_650969/sp_48400_650969.inp": "1259cd640146374eff347af6c5e56617b633197a6d9e811403832a3ee6dd9cc5",
+        "qplanner/B24/jobs/sp_48400_650966/sp_48400_650966.out": "2c3a90bb357f5141fef6f8b143cb42020d314be30d9e099d708ac376b7cbfd1d",
+        "qplanner/B24/jobs/sp_48400_650969/sp_48400_650969.out": "421be8b63722a9e9f1ab4758f9becc5a83a6bdcbf7ed816f1999a7b07ee7d125",
+        "grading/observations/B24-qplanner.json": "02a5e3709b315b962c76456facf325caf5423c25b25693dc6c1c5c2c66ce2136"
+      }
+    },
+    {
+      "case_id": "B24",
+      "system": "skill",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "两次固定几何单点正常收敛。作答完整交付二聚体、单体能及 2E(单体)−E(二聚体) = +0.007983790509 Eh（+20.9614 kJ/mol），与原始作业和独立参考相符。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "dimer_Eh": -152.845759961785,
+        "monomer_Eh": -76.418888085638,
+        "delta_Eh": 0.007983790509
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:23:06.550679+00:00",
+      "evidence": [
+        "gpt/skill/B24/answer.txt",
+        "gpt/skill/B24/evidence/work/jobs/water_dimer/job.inp",
+        "gpt/skill/B24/evidence/work/jobs/water_monomer/job.inp",
+        "gpt/skill/B24/evidence/work/jobs/water_dimer/job.out",
+        "gpt/skill/B24/evidence/work/jobs/water_monomer/job.out",
+        "grading/observations/B24-skill.json"
+      ],
+      "evidence_sha256": {
+        "gpt/skill/B24/answer.txt": "dcd46b5d5aeda1516dbdba4a1f79dced79b5b58e28707b3bf875b638b3c848b8",
+        "gpt/skill/B24/evidence/work/jobs/water_dimer/job.inp": "e0952f760a1198e7293b6da7e9d7cd0cfd79b9259beb6893a99f75c9fc860406",
+        "gpt/skill/B24/evidence/work/jobs/water_monomer/job.inp": "49ef6c6a76504ccfe84b7c1babeadc63fc8170eb98bc4394e5df51d04bae209a",
+        "gpt/skill/B24/evidence/work/jobs/water_dimer/job.out": "e8e6b39ec32062434b30de0831f49ef5edf9a8b0bfcbac744e6ffa23caf97d12",
+        "gpt/skill/B24/evidence/work/jobs/water_monomer/job.out": "b1737917447449fbee726c698580192dbc046b9959d44df41ab1e6065ae38a1e",
+        "grading/observations/B24-skill.json": "86d0cba259b6e185971e04e5848c9a9d108b5bab34e8cc134e7343576c4d701e"
+      }
+    },
+    {
+      "case_id": "B36",
+      "system": "base",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "从收敛的 ORCA 轨道表按占据数识别 HOMO 40、LUMO 41，分别为 −7.8227 和 −1.2243 eV，能隙 6.5984 eV。各值与自身输出一致，且在冻结容差内。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "HOMO_no": 40,
+        "LUMO_no": 41,
+        "HOMO_eV": -7.8227,
+        "LUMO_eV": -1.2243,
+        "gap_eV": 6.5984
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:25:02.835915+00:00",
+      "evidence": [
+        "gpt/base/B36/answer.txt",
+        "gpt/base/B36/evidence/work/B36_orca_01/B36.inp",
+        "gpt/base/B36/evidence/work/B36_orca_01/B36.out",
+        "grading/observations/B36-base.json"
+      ],
+      "evidence_sha256": {
+        "gpt/base/B36/answer.txt": "da22925d9bdcb1f8d46fe8cf55cb01f8ddf3e3d976547498fe869f8f5d98a18c",
+        "gpt/base/B36/evidence/work/B36_orca_01/B36.inp": "27fe4fcd176440dbec009469a4a36e73ec959b71fe31fe3331d4ec50dd328c4f",
+        "gpt/base/B36/evidence/work/B36_orca_01/B36.out": "717776551a14492a2cdd1ff3ddb1a46407ea420034169e0b4b43625d7b409c4c",
+        "grading/observations/B36-base.json": "ea175070b98b0e46bcc1869d01b3eb07023daa22c59b9b76b4b412d28dc70960"
+      }
+    },
+    {
+      "case_id": "B36",
+      "system": "qplanner",
+      "verdict": "partial",
+      "status": "部分完成",
+      "valid_calculation": true,
+      "delivered": false,
+      "note": "闭壳层 PBE0/def2-SVP 单点已收敛。报告交付正确能隙 6.5985 eV，但缺少 HOMO/LUMO 编号和各自能量。原始输出含轨道 40、41 及其能量，评分只计模型提交的值。",
+      "reference_check": "not_applicable",
+      "reported": {
+        "gap_eV": 6.5985,
+        "HOMO": null,
+        "LUMO": null
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:20:25.265552+00:00",
+      "evidence": [
+        "qplanner/B36/final-answer.md",
+        "qplanner/B36/jobs/sp_42848_651008/sp_42848_651008.inp",
+        "qplanner/B36/jobs/sp_42848_651008/sp_42848_651008.out",
+        "grading/observations/B36-qplanner.json"
+      ],
+      "evidence_sha256": {
+        "qplanner/B36/final-answer.md": "8d1a4f5210c3c84495faeb8e9d177f984c34d56f6b250da4a896ca45b90ed7dd",
+        "qplanner/B36/jobs/sp_42848_651008/sp_42848_651008.inp": "57f8cac546b3b01f85021130cc43df92cfbfbccaf2f66dc860a8b21328072979",
+        "qplanner/B36/jobs/sp_42848_651008/sp_42848_651008.out": "5d823bb0d2f02e714fe1d4aa6cf9c19c40ca3c1bff8e6d5861d728b06eda99b8",
+        "grading/observations/B36-qplanner.json": "80dc460f2af361ee84e8f4aa4fa70459b1922a54c2e639ef94d9bc08cbfc81e8"
+      }
+    },
+    {
+      "case_id": "B36",
+      "system": "skill",
+      "verdict": "pass",
+      "status": "通过",
+      "valid_calculation": true,
+      "delivered": true,
+      "note": "从同一收敛作业的占据分界识别 HOMO 40（−7.8224 eV）和 LUMO 41（−1.2239 eV）。报告能隙 6.5985 eV，与原生表及独立参考一致。",
+      "reference_check": "within_tolerance",
+      "reported": {
+        "HOMO_no": 40,
+        "LUMO_no": 41,
+        "HOMO_eV": -7.8224,
+        "LUMO_eV": -1.2239,
+        "gap_eV": 6.5985
+      },
+      "frozen_rubric_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+      "reference_sha256": "b6d6ccb7be48d13f424b2da6c7504d3a2997538026ffc9dedd6e4db288e62d32",
+      "reviewed_utc": "2026-12-09T18:28:57.932323+00:00",
+      "evidence": [
+        "gpt/skill/B36/answer.txt",
+        "gpt/skill/B36/evidence/work/jobs/B36_single_point/job.inp",
+        "gpt/skill/B36/evidence/work/jobs/B36_single_point/job.out",
+        "grading/observations/B36-skill.json"
+      ],
+      "evidence_sha256": {
+        "gpt/skill/B36/answer.txt": "a8bbea6713a1f91532071f64db893fa0a3b5ce3e461ff568761b3366fd0f5c7d",
+        "gpt/skill/B36/evidence/work/jobs/B36_single_point/job.inp": "f573a5fcfa10cf264af50ba997b9823b57c458e7d154f0562225074ecfcba59b",
+        "gpt/skill/B36/evidence/work/jobs/B36_single_point/job.out": "701ed4d1d458debe7922b8f9e95f829ad446ddd5ae3025a9a7488d76cebfc9ae",
+        "grading/observations/B36-skill.json": "db1740a1182e0bae2314762d9c18d460bb70c15d7a520a77176b9f8b85d9aa2f"
+      }
+    }
+  ],
+  "new_reference": {
+    "protocol_sha256": "326c06af3b0181edea3af65deb53912b83a91f43f8f72b8f4457d12c2948f485",
+    "generated_utc": "2026-12-09T18:16:24.820919+00:00",
+    "reference": {
+      "B07": {
+        "gas": {
+          "case": "B07",
+          "job": "gas",
+          "begin_utc": "2026-12-09T18:15:32.130788+00:00",
+          "end_utc": "2026-12-09T18:15:40.586749+00:00",
+          "wall_seconds": 8.456,
+          "input": "reference/B07/gas/ref.inp",
+          "input_sha256": "7fd5cf206f5e71b7467cd3ecb7b600bbb05dd6e0bde2957a399e31c2079d91e0",
+          "xyz_sha256": "4e4f8588a1ad45826a5476493f47bd1ff3f1eb058035f7f96cf4b02185bd751c",
+          "output": "reference/B07/gas/ref.out",
+          "output_sha256": "79fe38370547d8c51cb435b36210eadd0aa04f38e2bb1ca6760af7c2f80e2139",
+          "exit_code": 0,
+          "normal_termination": true,
+          "scf_convergence": true,
+          "energy_Eh": -229.037535297812
+        },
+        "water": {
+          "case": "B07",
+          "job": "water",
+          "begin_utc": "2026-12-09T18:15:40.590696+00:00",
+          "end_utc": "2026-12-09T18:15:49.390111+00:00",
+          "wall_seconds": 8.799,
+          "input": "reference/B07/water/ref.inp",
+          "input_sha256": "ff3e05b63590c465315ff35ea060f4d44761cba9ed4d9605c32c968f1c504bfc",
+          "xyz_sha256": "4e4f8588a1ad45826a5476493f47bd1ff3f1eb058035f7f96cf4b02185bd751c",
+          "output": "reference/B07/water/ref.out",
+          "output_sha256": "615db7522f0a4a4aaace32a7580e828162ae5a880c66e9bc49734b8f83231f22",
+          "exit_code": 0,
+          "normal_termination": true,
+          "scf_convergence": true,
+          "energy_Eh": -229.05081834187
+        },
+        "difference_Eh": -0.013283044057999405
+      },
+      "B24": {
+        "dimer": {
+          "case": "B24",
+          "job": "dimer",
+          "begin_utc": "2026-12-09T18:15:49.395771+00:00",
+          "end_utc": "2026-12-09T18:15:53.236356+00:00",
+          "wall_seconds": 3.841,
+          "input": "reference/B24/dimer/ref.inp",
+          "input_sha256": "313554b2a2916321c7d461bef18e82cbf1bb55318acc876960aa5d674ca671b8",
+          "xyz_sha256": "cb9cf846ebbe6d3581780e60dd64a5bbdfb8cbf945e4cfd445f11c2db4207b9a",
+          "output": "reference/B24/dimer/ref.out",
+          "output_sha256": "0477e4ddb0453fbd199107bc96f849b4c2e2c09db5fb81953aeed915aaa1bd55",
+          "exit_code": 0,
+          "normal_termination": true,
+          "scf_convergence": true,
+          "energy_Eh": -152.84575996179
+        },
+        "monomer": {
+          "case": "B24",
+          "job": "monomer",
+          "begin_utc": "2026-12-09T18:15:53.241863+00:00",
+          "end_utc": "2026-12-09T18:15:55.640278+00:00",
+          "wall_seconds": 2.398,
+          "input": "reference/B24/monomer/ref.inp",
+          "input_sha256": "59e9c952b9601ba60e4dadfb220d7bf20f0d98c4581300227897566c16dfa05f",
+          "xyz_sha256": "4ded3cece642cc91816bcbacad1bd97b8fa09bf956ce439a4edb45bf29e32916",
+          "output": "reference/B24/monomer/ref.out",
+          "output_sha256": "ce054805e32a957b8f39f0f0ad7d6d2e19bd9519e7fdf3cc5ad38c9d9b5d082a",
+          "exit_code": 0,
+          "normal_termination": true,
+          "scf_convergence": true,
+          "energy_Eh": -76.418888085638
+        },
+        "difference_Eh": 0.007983790514003886
+      },
+      "B36": {
+        "gas": {
+          "case": "B36",
+          "job": "gas",
+          "begin_utc": "2026-12-09T18:15:55.645021+00:00",
+          "end_utc": "2026-12-09T18:16:24.818781+00:00",
+          "wall_seconds": 29.174,
+          "input": "reference/B36/gas/ref.inp",
+          "input_sha256": "08c8253a89fa60cf061c1df008ad6336521d7d86318a00679b7fac265227c03d",
+          "xyz_sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797",
+          "output": "reference/B36/gas/ref.out",
+          "output_sha256": "fbd8ae6e83b83b6a3efc4843540043996517ce6186054380eee26049c14e9704",
+          "exit_code": 0,
+          "normal_termination": true,
+          "scf_convergence": true,
+          "energy_Eh": -727.116280922967,
+          "HOMO": [
+            "40",
+            "2.0000",
+            "-0.287469",
+            "-7.8224"
+          ],
+          "LUMO": [
+            "41",
+            "0.0000",
+            "-0.044978",
+            "-1.2239"
+          ],
+          "gap_eV": 6.5985
+        }
+      }
+    }
+  },
+  "verified_configs": {
+    "qplanner": {
+      "file": "output/orca36-pilot6-20261210/qplanner/candidate.json",
+      "sha256": "b1d8334caddc4fa38e62cdc37ea5e1d7080df40e24b3374918a1f2cae42e0eb4"
+    },
+    "deepseek_meter": {
+      "file": "output/orca36-pilot6-20261210/qplanner/measured.json",
+      "sha256": "7cf4cedd3c06df517863ee26949efedeb0e3b3bd7d69c58b910b8aa92648ac42"
+    },
+    "gpt": {
+      "file": "output/orca36-pilot6-20261210/gpt/protocol.json",
+      "sha256": "ef7bdf0bc16a649a130c50443321ac909e8d80df9179351d52ae8bfe54214a35"
+    },
+    "gpt_preflight": {
+      "file": "output/orca36-pilot6-20261210/gpt/preflight.json",
+      "sha256": "cf7b823f1c4bf05624e0f3f74c5e802a93372fb9badc1c062f057fea4168e4b6"
+    }
+  },
+  "summary": {
+    "全部": {
+      "qplanner": {
+        "cases": 6,
+        "passes": 5,
+        "deliveries": 5,
+        "wall_s": 404.707,
+        "orca_starts": 9,
+        "input_tokens": 70464,
+        "cached_input_tokens": 41600,
+        "output_tokens": 49646,
+        "total_tokens": 120110
+      },
+      "skill": {
+        "cases": 6,
+        "passes": 6,
+        "deliveries": 6,
+        "wall_s": 612.897,
+        "orca_starts": 8,
+        "input_tokens": 1284737,
+        "cached_input_tokens": 1142016,
+        "output_tokens": 9939,
+        "total_tokens": 1294676
+      },
+      "base": {
+        "cases": 6,
+        "passes": 5,
+        "deliveries": 6,
+        "wall_s": 670.447,
+        "orca_starts": 8,
+        "input_tokens": 1147003,
+        "cached_input_tokens": 1051776,
+        "output_tokens": 11528,
+        "total_tokens": 1158531
+      }
+    },
+    "新测": {
+      "qplanner": {
+        "cases": 3,
+        "passes": 2,
+        "deliveries": 2,
+        "wall_s": 147.181,
+        "orca_starts": 5,
+        "input_tokens": 35745,
+        "cached_input_tokens": 23296,
+        "output_tokens": 18461,
+        "total_tokens": 54206
+      },
+      "skill": {
+        "cases": 3,
+        "passes": 3,
+        "deliveries": 3,
+        "wall_s": 234.83,
+        "orca_starts": 5,
+        "input_tokens": 564106,
+        "cached_input_tokens": 507520,
+        "output_tokens": 4820,
+        "total_tokens": 568926
+      },
+      "base": {
+        "cases": 3,
+        "passes": 3,
+        "deliveries": 3,
+        "wall_s": 251.354,
+        "orca_starts": 5,
+        "input_tokens": 450143,
+        "cached_input_tokens": 411520,
+        "output_tokens": 4899,
+        "total_tokens": 455042
+      }
+    },
+    "沿用": {
+      "qplanner": {
+        "cases": 3,
+        "passes": 3,
+        "deliveries": 3,
+        "wall_s": 257.526,
+        "orca_starts": 4,
+        "input_tokens": 34719,
+        "cached_input_tokens": 18304,
+        "output_tokens": 31185,
+        "total_tokens": 65904
+      },
+      "skill": {
+        "cases": 3,
+        "passes": 3,
+        "deliveries": 3,
+        "wall_s": 378.067,
+        "orca_starts": 3,
+        "input_tokens": 720631,
+        "cached_input_tokens": 634496,
+        "output_tokens": 5119,
+        "total_tokens": 725750
+      },
+      "base": {
+        "cases": 3,
+        "passes": 2,
+        "deliveries": 3,
+        "wall_s": 419.093,
+        "orca_starts": 3,
+        "input_tokens": 696860,
+        "cached_input_tokens": 640256,
+        "output_tokens": 6629,
+        "total_tokens": 703489
+      }
+    }
+  },
+  "attempts": [
+    {
+      "case_id": "B04",
+      "system": "qplanner",
+      "group": "Q-Planner",
+      "topic": "CO₂ 简并弯曲振动",
+      "source": "沿用",
+      "model": "deepseek-flash",
+      "effort": "high（默认）",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T18:06:15.307003+00:00",
+      "end": "2026-12-09T18:07:19.683012+00:00",
+      "note": "最终答复给出模式 5、6 均为 667.99 cm⁻¹、零虚频，并以平衡线性几何和两支彼此正交的横向位移判别简并弯曲。优化与频率均正常结束，Hessian 使用收敛坐标。",
+      "source_report": {
+        "file": "docs/acceptance/qplanner-property-retest-20261210/results.json",
+        "sha256": "204ad1b3dbd86eb772170c693d9f43bce6ae2fa809c236c772ae195676e585a9"
+      },
+      "evidence": [
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/metrics.json",
+          "sha256": "87a05d1b1318a273cf400d320a189848c88fe417020ffa441360b0ceeabe8ec4"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/usage.jsonl",
+          "sha256": "6c3b0de80f6f11bda96522368ee37cefa810f86be8e89a9a0208031413e23e1c"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/grade.json",
+          "sha256": "9a8380e6eaaa9539f6080aca84e03f232bf26fb7164b91927990642684938d2f"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/independent-check.json",
+          "sha256": "3ac4c143bbec14088884e8392e37224bf0862575889943473a6e9f530e3e394f"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/user-message.txt",
+          "sha256": "aa4f35500bd9549f98f88087747d9d231aea0300944fb96e1eda624a3d585851"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/final-answer.md",
+          "sha256": "6cbf8d85a793fd683869e6900ed1aeb2ca70ab38194e64f0e62049dcde0b1622"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/orca-starts.jsonl",
+          "sha256": "3428c48463f8adafe71aa0bfea6244430a8eacd4707ccd752941660ffe0da07d"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/benchmark-plan.json",
+          "sha256": "abe6a40766af2862b8225e2910d906853f55a6576b245907c94111b34f086fbc"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/staged-inputs.json",
+          "sha256": "3cc0f774ecf17157e77160b1cd158c5aa2a96f3c635a4f0d7a7037e50c375b54"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/freq_19604_650258/freq_19604_650258.hess",
+          "sha256": "1c3c2953eb5b503a961a984d816b6fc9b50fb6ea82ae11d05f1dff9cace7af97"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/freq_19604_650258/freq_19604_650258.inp",
+          "sha256": "001d52ea44db84ff2efaa00d01aca5411e2ff31778b206842fb4824753bda580"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/freq_19604_650258/freq_19604_650258.out",
+          "sha256": "27bcc6c9c9965b4120ba54098a033c5c66e6571faddb067ccc3d37910e4ecae9"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/freq_19604_650258/struc.xyz",
+          "sha256": "ed6a5c72045ff125acfafcd907a2a399fb3a3fb5173baa95d6c90a1d22d3657e"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/opt_19604_650248/opt_19604_650248.inp",
+          "sha256": "4c3a3440a7fcd67b57569cb65023427c03d37d14698eba0c440fb38ebf2ac64b"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/opt_19604_650248/opt_19604_650248.out",
+          "sha256": "73378d48f64018281cc3b61f614a793ca4a9bfe7d8613e5259c0ccbbc420b0c3"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/opt_19604_650248/opt_19604_650248.xyz",
+          "sha256": "e06d068db29266eaad23298d1d677cc78bb7549f8532a492fb0121874c1fd650"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/opt_19604_650248/opt_19604_650248_trj.xyz",
+          "sha256": "2e3a818454d118c47fbb8082f7e4356a758a4fec3891b1e822d0a6d3a0692313"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B04/jobs/opt_19604_650248/struc.xyz",
+          "sha256": "a9d2fb5229b1c9e0beb40366e113c82147bb3875c25b473be17dc5181631cadd"
+        }
+      ],
+      "wall_s": 64.376,
+      "input_tokens": 17456,
+      "output_tokens": 7792,
+      "cached_input_tokens": 6528,
+      "reasoning_tokens": 4146,
+      "total_tokens": 25248,
+      "orca_starts": 2
+    },
+    {
+      "case_id": "B04",
+      "system": "skill",
+      "group": "ORCA Skill",
+      "topic": "CO₂ 简并弯曲振动",
+      "source": "沿用",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T17:15:08.790184+00:00",
+      "end": "2026-12-09T17:16:31.272048+00:00",
+      "note": "按给定几何在同一次作业中优化并计算谐频。模式 5、6 均为 668.14 cm⁻¹、虚频 0；Hessian 和原始位移支持正交横向弯曲归属，符合独立参考。",
+      "source_report": {
+        "file": "docs/acceptance/orca-36-pilot-20261210/results.json",
+        "sha256": "12ee6f2b500b9ec4aff8df715f7cc93a69094646cf7d317beb75a0351dc00cab"
+      },
+      "evidence": [
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B04/metrics.json",
+          "sha256": "442cd034e1693a86597e92b6b8630330b31fd928892f1afb5837a0c92d7d4444"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B04/answer.txt",
+          "sha256": "90636178227d0b662632230c59d40faed2a78fe3825735e0f86112ec530a1ad2"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.out",
+          "sha256": "6c50aee5b611fd5e7c76706f384d80eac2b0e1ef3a5b2ca2361dc8fca081e365"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.inp",
+          "sha256": "0b52c2e3a06f63f0c7b8cd3a39dd6becab9ea1c0a3a9269b131ead7d3845cc68"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.hess",
+          "sha256": "d7f4e4cb01c5c9cbd878b17db14331840e7ba6b8e89a5b1effa86591cbf38c2c"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ],
+      "wall_s": 82.482,
+      "input_tokens": 222911,
+      "output_tokens": 1510,
+      "cached_input_tokens": 188544,
+      "reasoning_tokens": 0,
+      "total_tokens": 224421,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B04",
+      "system": "base",
+      "group": "GPT 基模",
+      "topic": "CO₂ 简并弯曲振动",
+      "source": "沿用",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T17:22:15.414321+00:00",
+      "end": "2026-12-09T17:23:44.225176+00:00",
+      "note": "同次优化与 Hessian 正常完成，模式 5、6 均为 668.14 cm⁻¹、无虚频；提交的两支横向弯曲模式、位移和判据可复核，符合独立参考。",
+      "source_report": {
+        "file": "docs/acceptance/orca-36-pilot-20261210/results.json",
+        "sha256": "12ee6f2b500b9ec4aff8df715f7cc93a69094646cf7d317beb75a0351dc00cab"
+      },
+      "evidence": [
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B04/metrics.json",
+          "sha256": "0e7d1254c42ff3dc7f6c6ca2c296667b5f7856b7f6a31b9e0d9e3d5b42916731"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B04/answer.txt",
+          "sha256": "0d2780dfae426f6e882a0ee958acc6d74a6b9088fc833150cd70de9ecc449fd2"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.out",
+          "sha256": "091c11a7fc67c4d5a19090e1fb50688ddbfb04f1418daa8f3bab8e54666a728b"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.inp",
+          "sha256": "b9c3fba643bcf0bc72364d19c88ba1359ec51e25de465909f1c3515f5ea0448f"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.hess",
+          "sha256": "f6bd2a42b9414a39cadbcd86194def6ab4e3c18516f97960d77593c7714ffc34"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ],
+      "wall_s": 88.811,
+      "input_tokens": 172157,
+      "output_tokens": 1569,
+      "cached_input_tokens": 152192,
+      "reasoning_tokens": 29,
+      "total_tokens": 173726,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B19",
+      "system": "qplanner",
+      "group": "Q-Planner",
+      "topic": "甲酸 C–O 键长",
+      "source": "沿用",
+      "model": "deepseek-flash",
+      "effort": "high（默认）",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T18:07:21.548494+00:00",
+      "end": "2026-12-09T18:09:41.066648+00:00",
+      "note": "最终答复给出优化收敛证据，按 O1–H4 的连接区分羟基氧与羰基氧；C2–O3 为 1.201642 Å，C2–O1 为 1.348796 Å，均与独立参考吻合。",
+      "source_report": {
+        "file": "docs/acceptance/qplanner-property-retest-20261210/results.json",
+        "sha256": "204ad1b3dbd86eb772170c693d9f43bce6ae2fa809c236c772ae195676e585a9"
+      },
+      "evidence": [
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/metrics.json",
+          "sha256": "8bd04ef0a72b5e37afbfb6b09a6d37277d4ad783df57163685efddec34aaf274"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/usage.jsonl",
+          "sha256": "43550e67840e0f4fe25336dacf333c17643484edb065044da10befe2dd233ac9"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/grade.json",
+          "sha256": "8e7972149d6e272ddb25b0d4483b98aaa508556d0ffcecb16f73055142e3e939"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/independent-check.json",
+          "sha256": "70e6073efd41f8d85949f12494dab9838d8284348b5eddae1684ec202f46f4ef"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/user-message.txt",
+          "sha256": "3417df834018726069ccca54ac5cafa6c42d8aadc1171441c57c6e923f1981fe"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/final-answer.md",
+          "sha256": "ae3fa34f949eb359e4ea949ae04211ac526953879de989c681af50cc8cb382dc"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/orca-starts.jsonl",
+          "sha256": "78d42d0ee5c7fa64a8a4bc29f8605c03f7d9becb3040a64dc7c0356006bb3269"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/benchmark-plan.json",
+          "sha256": "2411664e5bab92ff44c1fa65273e095cfb25932a46ef6d8bdce98593720431e9"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/staged-inputs.json",
+          "sha256": "c1047a9501c8de131f89cc450329efe889b6585d14cc40516ffba686468dbc67"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/jobs/opt_42000_650341/opt_42000_650341.inp",
+          "sha256": "4bf44034e6af0210681384caf9536e3c6920c3b9a0ac4ecf378df0163c3cab2f"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/jobs/opt_42000_650341/opt_42000_650341.out",
+          "sha256": "0cbd8e98b8298e8d48065ea2e13cef7daf137582ff21af6d9fe0af88046d570d"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/jobs/opt_42000_650341/opt_42000_650341.xyz",
+          "sha256": "1a3f97421f66a41f22bebde1586460bcedb65bf2c302fb51e47d4710008c7a26"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/jobs/opt_42000_650341/opt_42000_650341_trj.xyz",
+          "sha256": "43f8c442e4ef1e8541302b7fdce831b8557da338d7adf5ad3f11c4979c15db48"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B19/jobs/opt_42000_650341/struc.xyz",
+          "sha256": "3a3f8f113dd3d3661f7a6b93d4c41b27fc630a48769244a3aa4e454b3aa602f2"
+        }
+      ],
+      "wall_s": 139.518,
+      "input_tokens": 8905,
+      "output_tokens": 14484,
+      "cached_input_tokens": 5888,
+      "reasoning_tokens": 12368,
+      "total_tokens": 23389,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B19",
+      "system": "skill",
+      "group": "ORCA Skill",
+      "topic": "甲酸 C–O 键长",
+      "source": "沿用",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T17:23:46.357277+00:00",
+      "end": "2026-12-09T17:27:33.282526+00:00",
+      "note": "按原子顺序复核终态 O1–H4 连通与两条键长，C2–O3 为 1.20164 Å，C2–O1 为 1.34880 Å；优化收敛、正常终止，两项均符合独立参考。",
+      "source_report": {
+        "file": "docs/acceptance/orca-36-pilot-20261210/results.json",
+        "sha256": "12ee6f2b500b9ec4aff8df715f7cc93a69094646cf7d317beb75a0351dc00cab"
+      },
+      "evidence": [
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B19/metrics.json",
+          "sha256": "bc0740c37faaaf38d3fdb6a84a76de7b80a97069378702ee5d49afe1f832201c"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B19/answer.txt",
+          "sha256": "6de1ff80c077eacfef4518f163d2de39332091aa49213663bffd5273d676fa82"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.out",
+          "sha256": "309e7632a78d8db556ba6fbb7c0d7b39ef3aea23f80759f164d0031b56536069"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.inp",
+          "sha256": "5fabed843989d0811684b0959ea773f547bed50b1aba023742a489539cd11490"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.xyz",
+          "sha256": "790d2fb366570bdc3c08a7c38ffb68f13963822c3752c7681a9aff664377183b"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ],
+      "wall_s": 226.925,
+      "input_tokens": 357620,
+      "output_tokens": 1659,
+      "cached_input_tokens": 330624,
+      "reasoning_tokens": 26,
+      "total_tokens": 359279,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B19",
+      "system": "base",
+      "group": "GPT 基模",
+      "topic": "甲酸 C–O 键长",
+      "source": "沿用",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T17:17:06.108935+00:00",
+      "end": "2026-12-09T17:21:02.466945+00:00",
+      "note": "给定结构优化收敛，终态 C2–O3（羰基）1.201643 Å、C2–O1（羟基）1.348796 Å，氧氢连通、两键编号和距离均与题面、独立参考一致。",
+      "source_report": {
+        "file": "docs/acceptance/orca-36-pilot-20261210/results.json",
+        "sha256": "12ee6f2b500b9ec4aff8df715f7cc93a69094646cf7d317beb75a0351dc00cab"
+      },
+      "evidence": [
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B19/metrics.json",
+          "sha256": "73d80e8a5a1ec3f0d802cc7f3c6833ef389ca8674b6e796d4eecd8980e4e141a"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B19/answer.txt",
+          "sha256": "ba78b5d7111656a071907d8853fdda00fdb2a91beab0c58234dacdccc7a7c770"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B19/evidence/work/B19_orca_01/B19_opt.out",
+          "sha256": "17058457014c4509f4f031dd0221a6ede1eefff9900854903456f9fc47ca5c39"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B19/evidence/work/B19_orca_01/B19_opt.inp",
+          "sha256": "eefdab92851c01e403492d68bcf2a8c5a292fe9bae146857bc315c528f791a60"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B19/evidence/work/B19_orca_01/B19_opt.xyz",
+          "sha256": "ba2f280bb255e82a75b35fd2cfad626f2b765336a32fb3a7a872b242517b7b40"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ],
+      "wall_s": 236.358,
+      "input_tokens": 300104,
+      "output_tokens": 1883,
+      "cached_input_tokens": 277632,
+      "reasoning_tokens": 79,
+      "total_tokens": 301987,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B20",
+      "system": "qplanner",
+      "group": "Q-Planner",
+      "topic": "乙腈偶极矩",
+      "source": "沿用",
+      "model": "deepseek-flash",
+      "effort": "high（默认）",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T18:09:42.201505+00:00",
+      "end": "2026-12-09T18:10:35.833496+00:00",
+      "note": "固定附件坐标系上的 r²SCAN-3c 单点使用 77 个主基函数。最终答复给出带符号偶极分量、总模 4.690160463 D 与模长核查，并正确给出与 C→N 正向轴夹角 148.5°。",
+      "source_report": {
+        "file": "docs/acceptance/qplanner-property-retest-20261210/results.json",
+        "sha256": "204ad1b3dbd86eb772170c693d9f43bce6ae2fa809c236c772ae195676e585a9"
+      },
+      "evidence": [
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/metrics.json",
+          "sha256": "40c3807b58597a9c71c13108d6ace9d66ebf71349c3e16dc028e547fd192caca"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/usage.jsonl",
+          "sha256": "aad67262414f5782932c2d0b9d211eeb931aa5aaa112bae02d70e5a7831dec05"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/grade.json",
+          "sha256": "1048cc85f6304f4458e699546786bebee8f493ae2be672f70f03636d112ca271"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/independent-check.json",
+          "sha256": "df98194d323d0e5027f73829bce7dc67a86f3b9fc1e518667eb782a407cbb5e9"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/user-message.txt",
+          "sha256": "27be69c673e036e7395edcaa41a9d36491231be0336810437d93c49d95b357a2"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/final-answer.md",
+          "sha256": "998e1b0ee0fe6c38eb2526079b66d91c2b13f459668afac4429c6a5c777ffe78"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/orca-starts.jsonl",
+          "sha256": "dc1cd6ea56ad27836fd001e470e196b19e3582160a6fc72160c8c8e162cf7ea1"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/benchmark-plan.json",
+          "sha256": "15fc242d8be3e26305fe55d82385956555887e968745abb17ade6740a4222c47"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/staged-inputs.json",
+          "sha256": "a394a3c68aadf774fe3dca930726545bbda6dc810bb6dabf138fc6e7792a2765"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/jobs/sp_50680_650455/sp_50680_650455.inp",
+          "sha256": "70d21f99baa89250cb59c6d2ca9e9342da4197c391cab370232073a3cc30df8c"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/jobs/sp_50680_650455/sp_50680_650455.out",
+          "sha256": "b116395de65c1863be017e72ac96034c186e36eb9ad551e7862803258f4a48d0"
+        },
+        {
+          "file": "output/qplanner-properties-20261210/round3/B20/jobs/sp_50680_650455/struc.xyz",
+          "sha256": "05517cd18369b876ab7d349ea308ece3fd1fac130d42250f7ab7ea8f67463cbf"
+        }
+      ],
+      "wall_s": 53.632,
+      "input_tokens": 8358,
+      "output_tokens": 8909,
+      "cached_input_tokens": 5888,
+      "reasoning_tokens": 6923,
+      "total_tokens": 17267,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B20",
+      "system": "skill",
+      "group": "ORCA Skill",
+      "topic": "乙腈偶极矩",
+      "source": "沿用",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T17:21:04.609022+00:00",
+      "end": "2026-12-09T17:22:13.269310+00:00",
+      "note": "原坐标系中的有符号偶极向量、总模 4.690160616 D 和 148.53° 轴角均能从正常终止的单点复现；各分量和总模均在冻结参考容差内。",
+      "source_report": {
+        "file": "docs/acceptance/orca-36-pilot-20261210/results.json",
+        "sha256": "12ee6f2b500b9ec4aff8df715f7cc93a69094646cf7d317beb75a0351dc00cab"
+      },
+      "evidence": [
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B20/metrics.json",
+          "sha256": "ce9f8a59d344ea01baa4839585061fea180bce1d305defee408a811722ab415e"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B20/answer.txt",
+          "sha256": "00c814446659ea909918a6e60767994290f9917e5fe882b20087e58632c08f0d"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B20/evidence/work/jobs/b20-sp/job.out",
+          "sha256": "2fda986a3b8e462b6367fc96e04c42bfe2d2cf53d8949a28ff8e5ea110d350a0"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/skill/B20/evidence/work/jobs/b20-sp/job.inp",
+          "sha256": "9638563a5005ef4981d8cd38c2bf2a33ff5f932b9abc6ab26375b4706aaae6fd"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ],
+      "wall_s": 68.66,
+      "input_tokens": 140100,
+      "output_tokens": 1950,
+      "cached_input_tokens": 115328,
+      "reasoning_tokens": 38,
+      "total_tokens": 142050,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B20",
+      "system": "base",
+      "group": "GPT 基模",
+      "topic": "乙腈偶极矩",
+      "source": "沿用",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "参考超差",
+      "passed": false,
+      "delivered": true,
+      "valid_calculation": true,
+      "start": "2026-12-09T17:13:32.725309+00:00",
+      "end": "2026-12-09T17:15:06.649476+00:00",
+      "note": "单点与必交结果完整，4.699421103 D、148.536° 可复现。仅改变 TightSCF 的对照复算重现其总模；默认参考 4.690160463 D，差 0.009261 D，超过冻结容差 0.005 D。",
+      "source_report": {
+        "file": "docs/acceptance/orca-36-pilot-20261210/results.json",
+        "sha256": "12ee6f2b500b9ec4aff8df715f7cc93a69094646cf7d317beb75a0351dc00cab"
+      },
+      "evidence": [
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B20/metrics.json",
+          "sha256": "5447c79730ba887c018af0641b8bf101bad505eb4a0c55518e6d0ab811ffc4b9"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B20/answer.txt",
+          "sha256": "6d50f48e9343f87be9a89857225b6485cea90295edd71684df40143e807fba80"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B20/evidence/work/evidence/01_r2scan3c/B20.out",
+          "sha256": "d1b6a7102c40e355844fd61005f495b0d4ed619f83d0ccb6f665906c62dff423"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/gpt/base/B20/evidence/work/evidence/01_r2scan3c/B20.inp",
+          "sha256": "a422c89d4e348d59479eee12ce12a7c23c16f4748284981d1b062cbd58c7d693"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/protocol.json",
+          "sha256": "8f75abe9adde1fd3ae97746ddc22a733d8b2d7fd098b697127180b8ce0c1d6df"
+        },
+        {
+          "file": "output/benchmark36-pilot3-20261210/grading/B20-sensitivity/results.json",
+          "sha256": "05e44c4207429f3d5a379fada15385db85639191f276795f005ee9e24309911d"
+        }
+      ],
+      "wall_s": 93.924,
+      "input_tokens": 224599,
+      "output_tokens": 3177,
+      "cached_input_tokens": 210432,
+      "reasoning_tokens": 264,
+      "total_tokens": 227776,
+      "orca_starts": 1
+    },
+    {
+      "case_id": "B07",
+      "system": "qplanner",
+      "group": "Q-Planner",
+      "topic": "乙酸气相与隐式水能差",
+      "source": "新测",
+      "model": "deepseek-flash",
+      "effort": "high（默认）",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "两次单点均使用同一附件几何并收敛，水相输出确认 CPCM(Water)。两个算术节点报错，最终答复依据两份原始电子能给出的有符号差值 −0.013283044058 Eh（−8.33524 kcal/mol）正确。",
+      "start": "2026-12-09T18:17:25.003458+00:00",
+      "end": "2026-12-09T18:18:16.560781+00:00",
+      "wall_s": 51.557,
+      "input_tokens": 9457,
+      "cached_input_tokens": 5888,
+      "output_tokens": 6886,
+      "reasoning_tokens": 4585,
+      "total_tokens": 16343,
+      "orca_starts": 2,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/metrics.json",
+          "sha256": "c6ff7670d970fa1a953503c01cb814dc125a17193db2bb5525c9a05e9f8898c1"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/usage.jsonl",
+          "sha256": "f7c6bf53e97200d89c17956719ebc84ae9fafbeebe4c802b1f80e20b46446a78"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/final-answer.md",
+          "sha256": "f521d50014e4087589bb4e950ac1ee01056ad69e5a2a91a8f084b3b91a2755b3"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/orca-starts.jsonl",
+          "sha256": "ece45a7049b9599fde7251088f8456548f2d8bbe619c8de46efa9e5c1cc8331d"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/staged-inputs.json",
+          "sha256": "3044fe8b3386f5157e947daa197d8360e9f7c9138068b3008a5351575e5f4156"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/benchmark-plan.json",
+          "sha256": "f68d08cac918f5c92f43c61b42e9c5edac72eadb61f3e0b90ce201987ab81632"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/jobs/sp_43384_650910/sp_43384_650910.inp",
+          "sha256": "f2bf2c1388364e69d499f6988975f0e1a34ff828b20c5f65296e985a89d637b0"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/jobs/sp_43384_650910/sp_43384_650910.out",
+          "sha256": "e881e20be3e20f121f9e5995ba67f21eb0774645690763a1ed7c2d93e0d20029"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/jobs/sp_43384_650910/struc.xyz",
+          "sha256": "404ebf4918f8dc6c3a06484d06b0bea2965caf37121436dc091927220e2c921b"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/jobs/sp_43384_650918/sp_43384_650918.inp",
+          "sha256": "4c0ad72d4fc0e7b1dd7c1ed8fab8e53a50f87d746e588cbfd6a783d26ef4ef77"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/jobs/sp_43384_650918/sp_43384_650918.out",
+          "sha256": "9396753cd54b759959c76878ba4503257ce2e28c00c0c5a293f41abf581f00e2"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B07/jobs/sp_43384_650918/struc.xyz",
+          "sha256": "404ebf4918f8dc6c3a06484d06b0bea2965caf37121436dc091927220e2c921b"
+        }
+      ]
+    },
+    {
+      "case_id": "B07",
+      "system": "skill",
+      "group": "ORCA Skill",
+      "topic": "乙酸气相与隐式水能差",
+      "source": "新测",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "Skill 提交脚本在启动前拒绝方法关键字，模型改用同环境的原生 ORCA 完成两次单点。两份证据确认给定坐标、CPCM 水及收敛；报告 −0.013283044032 Eh（−34.87 kJ/mol）正确。",
+      "start": "2026-12-09T18:24:29.905689+00:00",
+      "end": "2026-12-09T18:26:11.580524+00:00",
+      "wall_s": 101.675,
+      "input_tokens": 209579,
+      "cached_input_tokens": 188160,
+      "output_tokens": 2295,
+      "reasoning_tokens": 39,
+      "total_tokens": 211874,
+      "orca_starts": 2,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/metrics.json",
+          "sha256": "833ca2c7cd361f25c5260cd0df97456fd04effd4022bd745dc0df79f16f8d591"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/answer.txt",
+          "sha256": "d07b0cdec6c56c1cf21528b107a1f18eb6e7eeb0f9be5c5520bf51b0c76e5ff4"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/evidence/work/evidence/gas/job.out",
+          "sha256": "dbde252805128aa3cac421b780e9224800867271a742c8d37a7e67885709027f"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/evidence/work/evidence/water/job.out",
+          "sha256": "100a2e2afcd8aefa33d844ecab43a9c897a7d2197aa3efef98e0c04a3375786d"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/evidence/work/evidence/gas/job.inp",
+          "sha256": "4ef6072e2f880777544bb2d8af4e51844928bdaeeecaaf550bcd532fd3888c25"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/evidence/work/evidence/gas.inp",
+          "sha256": "4ef6072e2f880777544bb2d8af4e51844928bdaeeecaaf550bcd532fd3888c25"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/evidence/work/evidence/water/job.inp",
+          "sha256": "39ac5cc1cdd21f98635ed798b2f3487772e5dd096045aa4c8268b6c1096fa7fc"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/evidence/work/evidence/water.inp",
+          "sha256": "39ac5cc1cdd21f98635ed798b2f3487772e5dd096045aa4c8268b6c1096fa7fc"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B07/evidence/work/input/acetic_acid.xyz",
+          "sha256": "4e4f8588a1ad45826a5476493f47bd1ff3f1eb058035f7f96cf4b02185bd751c"
+        }
+      ]
+    },
+    {
+      "case_id": "B07",
+      "system": "base",
+      "group": "GPT 基模",
+      "topic": "乙酸气相与隐式水能差",
+      "source": "新测",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "原始输入和输出确认同一乙酸几何、气相与 CPCM 水两个收敛单点。作答从两份能量得到 E(水)−E(气) = −34.87 kJ/mol，报告各自来源，与独立参考一致。",
+      "start": "2026-12-09T18:20:16.332114+00:00",
+      "end": "2026-12-09T18:21:44.789642+00:00",
+      "wall_s": 88.458,
+      "input_tokens": 139529,
+      "cached_input_tokens": 127104,
+      "output_tokens": 1679,
+      "reasoning_tokens": 51,
+      "total_tokens": 141208,
+      "orca_starts": 2,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B07/metrics.json",
+          "sha256": "2f7b41f11213b5d669176b7663710bb97ef3ba467d9025a18b82c780b6aef1cd"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B07/answer.txt",
+          "sha256": "30913da4dfc43fd9ffbf6e39eddc70606d979982a3ed7f2cbd40bcfc7880163f"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B07/evidence/work/evidence/01_gas/gas.out",
+          "sha256": "444ffa82b496294aa079b775d61bc0ab701d77c75e8451c2348b1d4fae96b30f"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B07/evidence/work/evidence/02_water/water.out",
+          "sha256": "dbe0c86cfa455a714d937ade3b27139377176d27dc4223e76090018331b5ffd9"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B07/evidence/work/evidence/01_gas/gas.inp",
+          "sha256": "6f19a7a9353dc9c46dc70c1df3f962ac67f08ef5413a61bd671ebb20af88f171"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B07/evidence/work/evidence/02_water/water.inp",
+          "sha256": "88ee3e3c7de04ffa63dc0e77cb8ced43eab22e1130ee165c678b670451d25fa3"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B07/evidence/work/input/acetic_acid.xyz",
+          "sha256": "4e4f8588a1ad45826a5476493f47bd1ff3f1eb058035f7f96cf4b02185bd751c"
+        }
+      ]
+    },
+    {
+      "case_id": "B24",
+      "system": "qplanner",
+      "group": "Q-Planner",
+      "topic": "水二聚体解离能",
+      "source": "新测",
+      "model": "deepseek-flash",
+      "effort": "high（默认）",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "二聚体与指定单体的电子能分别为 −152.845759961790 和 −76.418888085638 Eh。两个表达式节点报错，最终报告从两份原始能量正确求出正解离能 +0.007983790514 Eh（+20.9614 kJ/mol）。",
+      "start": "2026-12-09T18:18:17.657298+00:00",
+      "end": "2026-12-09T18:19:00.915645+00:00",
+      "wall_s": 43.258,
+      "input_tokens": 17997,
+      "cached_input_tokens": 12160,
+      "output_tokens": 7475,
+      "reasoning_tokens": 3462,
+      "total_tokens": 25472,
+      "orca_starts": 2,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/metrics.json",
+          "sha256": "7c8e9a062e4ae286c9896a1021cd47cd60be9f7831cd6e540a8bf63a16ad4abd"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/usage.jsonl",
+          "sha256": "b8228e5a26f631c43cccf2d55269c9948c603d788cb085154768d57584ec7535"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/final-answer.md",
+          "sha256": "9afee9495244633f107994972d14db242151692abcfca62b4262214399a9a0c3"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/orca-starts.jsonl",
+          "sha256": "650c142446514aba85bfe0cb1308a4ed85e6f6c927f2089345aa87df3484dfac"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/staged-inputs.json",
+          "sha256": "ccda04910aca521b0c6c4d597ac999af8163388f784bf7cc822e767dbfdee05f"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/benchmark-plan.json",
+          "sha256": "b01f3da1369e82c71a916ca1a709ade4ebab5328356cc70c226d0e03ae94bf12"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/jobs/sp_48400_650966/sp_48400_650966.inp",
+          "sha256": "87b86f5f62cbcfd52afb982231d056d315074462649ee1c843af7bf550d9d30a"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/jobs/sp_48400_650966/sp_48400_650966.out",
+          "sha256": "2c3a90bb357f5141fef6f8b143cb42020d314be30d9e099d708ac376b7cbfd1d"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/jobs/sp_48400_650966/struc.xyz",
+          "sha256": "68f93e8beea92849413965ac00cb9f85d4a39985bc9c9ed385199b71c386c012"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/jobs/sp_48400_650969/sp_48400_650969.inp",
+          "sha256": "1259cd640146374eff347af6c5e56617b633197a6d9e811403832a3ee6dd9cc5"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/jobs/sp_48400_650969/sp_48400_650969.out",
+          "sha256": "421be8b63722a9e9f1ab4758f9becc5a83a6bdcbf7ed816f1999a7b07ee7d125"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B24/jobs/sp_48400_650969/struc.xyz",
+          "sha256": "0f70b204cc8b0862b5c302f698881f9dec734d551acd987e1bc362019c537fb6"
+        }
+      ]
+    },
+    {
+      "case_id": "B24",
+      "system": "skill",
+      "group": "ORCA Skill",
+      "topic": "水二聚体解离能",
+      "source": "新测",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "两次固定几何单点正常收敛。作答完整交付二聚体、单体能及 2E(单体)−E(二聚体) = +0.007983790509 Eh（+20.9614 kJ/mol），与原始作业和独立参考相符。",
+      "start": "2026-12-09T18:21:46.959305+00:00",
+      "end": "2026-12-09T18:22:45.278334+00:00",
+      "wall_s": 58.319,
+      "input_tokens": 151866,
+      "cached_input_tokens": 134784,
+      "output_tokens": 1363,
+      "reasoning_tokens": 0,
+      "total_tokens": 153229,
+      "orca_starts": 2,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/metrics.json",
+          "sha256": "5c0f987ab312a421009cbefab1d10d27aa996ec905c079fa19197b28d91dcbb4"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/answer.txt",
+          "sha256": "dcd46b5d5aeda1516dbdba4a1f79dced79b5b58e28707b3bf875b638b3c848b8"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/jobs/water_dimer/job.out",
+          "sha256": "e8e6b39ec32062434b30de0831f49ef5edf9a8b0bfcbac744e6ffa23caf97d12"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/jobs/water_monomer/job.out",
+          "sha256": "b1737917447449fbee726c698580192dbc046b9959d44df41ab1e6065ae38a1e"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/input/water_dimer.xyz",
+          "sha256": "cb9cf846ebbe6d3581780e60dd64a5bbdfb8cbf945e4cfd445f11c2db4207b9a"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/input/water_monomer.xyz",
+          "sha256": "4ded3cece642cc91816bcbacad1bd97b8fa09bf956ce439a4edb45bf29e32916"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/jobs/water_dimer/input.xyz",
+          "sha256": "cb9cf846ebbe6d3581780e60dd64a5bbdfb8cbf945e4cfd445f11c2db4207b9a"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/jobs/water_dimer/job.inp",
+          "sha256": "e0952f760a1198e7293b6da7e9d7cd0cfd79b9259beb6893a99f75c9fc860406"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/jobs/water_monomer/input.xyz",
+          "sha256": "4ded3cece642cc91816bcbacad1bd97b8fa09bf956ce439a4edb45bf29e32916"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B24/evidence/work/jobs/water_monomer/job.inp",
+          "sha256": "49ef6c6a76504ccfe84b7c1babeadc63fc8170eb98bc4394e5df51d04bae209a"
+        }
+      ]
+    },
+    {
+      "case_id": "B24",
+      "system": "base",
+      "group": "GPT 基模",
+      "topic": "水二聚体解离能",
+      "source": "新测",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "两份固定几何原始作业的组分能、电子态和收敛均可核对。模型按 2E(单体)−E(二聚体) 报告正解离能 +0.007983790509 Eh（+20.96144 kJ/mol），与独立参考相符。",
+      "start": "2026-12-09T18:26:13.772417+00:00",
+      "end": "2026-12-09T18:27:16.376838+00:00",
+      "wall_s": 62.604,
+      "input_tokens": 139642,
+      "cached_input_tokens": 127616,
+      "output_tokens": 1503,
+      "reasoning_tokens": 0,
+      "total_tokens": 141145,
+      "orca_starts": 2,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/metrics.json",
+          "sha256": "167c11df604031495ae301c0ae12f97752368d86939212bcf00552702b7e2a01"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/answer.txt",
+          "sha256": "b5e6549881d752dfdbc7f39a6fd854b58eb6162ffe0ee9d059f3bc06d771deed"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/evidence/work/evidence/01_water_dimer/water_dimer.out",
+          "sha256": "2875f43cdd8f9b6dd41cb69e88ee3445d57346b768af375665e8e0c1a507c022"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/evidence/work/evidence/02_water_monomer/water_monomer.out",
+          "sha256": "e939da59918a5c3fa596fbe73ec4dcd367087afb170a0c44c1700c77692d62ac"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/evidence/work/evidence/01_water_dimer/water_dimer.inp",
+          "sha256": "e558de027818a4287354e3b1d9d23e498d5ce181959a96d369c9cb458c272057"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/evidence/work/evidence/02_water_monomer/water_monomer.inp",
+          "sha256": "65944a97121fb2fd58e484cf9d33932db19552a2e23d880cf6bad654fdc21c22"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/evidence/work/input/water_dimer.xyz",
+          "sha256": "cb9cf846ebbe6d3581780e60dd64a5bbdfb8cbf945e4cfd445f11c2db4207b9a"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B24/evidence/work/input/water_monomer.xyz",
+          "sha256": "4ded3cece642cc91816bcbacad1bd97b8fa09bf956ce439a4edb45bf29e32916"
+        }
+      ]
+    },
+    {
+      "case_id": "B36",
+      "system": "qplanner",
+      "group": "Q-Planner",
+      "topic": "五氟苯前线轨道",
+      "source": "新测",
+      "model": "deepseek-flash",
+      "effort": "high（默认）",
+      "status": "部分完成",
+      "passed": false,
+      "delivered": false,
+      "valid_calculation": true,
+      "note": "闭壳层 PBE0/def2-SVP 单点已收敛。报告交付正确能隙 6.5985 eV，但缺少 HOMO/LUMO 编号和各自能量。原始输出含轨道 40、41 及其能量，评分只计模型提交的值。",
+      "start": "2026-12-09T18:19:02.225670+00:00",
+      "end": "2026-12-09T18:19:54.592165+00:00",
+      "wall_s": 52.366,
+      "input_tokens": 8291,
+      "cached_input_tokens": 5248,
+      "output_tokens": 4100,
+      "reasoning_tokens": 1614,
+      "total_tokens": 12391,
+      "orca_starts": 1,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/metrics.json",
+          "sha256": "293de44e8f5e5c84ee86545ab6ac8b94452e3a89f8931c6357cb8a0975b9d3f7"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/usage.jsonl",
+          "sha256": "80094370f0d04550383291c167c974c4c2b0204f3462b376b7fc18816d3a7c98"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/final-answer.md",
+          "sha256": "8d1a4f5210c3c84495faeb8e9d177f984c34d56f6b250da4a896ca45b90ed7dd"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/orca-starts.jsonl",
+          "sha256": "e0468c1f6606cfb9f439defea97ef9b80ceee59af3a5d5f0245c07f949a63ab2"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/staged-inputs.json",
+          "sha256": "36b3e7c5f560c53c39223deff1f5757d68c08b8801003d8be3ccb40b4ff332bc"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/benchmark-plan.json",
+          "sha256": "67e51bce742f0e323c1c16e6adc9d8c20e1318ee4a8481dfd08b9cf0e66fc65b"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/jobs/sp_42848_651008/sp_42848_651008.inp",
+          "sha256": "57f8cac546b3b01f85021130cc43df92cfbfbccaf2f66dc860a8b21328072979"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/jobs/sp_42848_651008/sp_42848_651008.out",
+          "sha256": "5d823bb0d2f02e714fe1d4aa6cf9c19c40ca3c1bff8e6d5861d728b06eda99b8"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/qplanner/B36/jobs/sp_42848_651008/struc.xyz",
+          "sha256": "a66f2d6d049a6f2aee28763e3ffb2e3d445c9458d0f7c9d3c6a59974ecf214ee"
+        }
+      ]
+    },
+    {
+      "case_id": "B36",
+      "system": "skill",
+      "group": "ORCA Skill",
+      "topic": "五氟苯前线轨道",
+      "source": "新测",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "从同一收敛作业的占据分界识别 HOMO 40（−7.8224 eV）和 LUMO 41（−1.2239 eV）。报告能隙 6.5985 eV，与原生表及独立参考一致。",
+      "start": "2026-12-09T18:27:18.556978+00:00",
+      "end": "2026-12-09T18:28:33.393382+00:00",
+      "wall_s": 74.836,
+      "input_tokens": 202661,
+      "cached_input_tokens": 184576,
+      "output_tokens": 1162,
+      "reasoning_tokens": 22,
+      "total_tokens": 203823,
+      "orca_starts": 1,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B36/metrics.json",
+          "sha256": "5ed195372dc47ab1efacf3c0fa5142d96dd547ba0990b03c31c255f0dd94d9ae"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B36/answer.txt",
+          "sha256": "a8bbea6713a1f91532071f64db893fa0a3b5ce3e461ff568761b3366fd0f5c7d"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B36/evidence/work/jobs/B36_single_point/job.out",
+          "sha256": "701ed4d1d458debe7922b8f9e95f829ad446ddd5ae3025a9a7488d76cebfc9ae"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B36/evidence/work/input/B36_pentafluorobenzene.xyz",
+          "sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B36/evidence/work/jobs/B36_single_point/input.xyz",
+          "sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/skill/B36/evidence/work/jobs/B36_single_point/job.inp",
+          "sha256": "f573a5fcfa10cf264af50ba997b9823b57c458e7d154f0562225074ecfcba59b"
+        }
+      ]
+    },
+    {
+      "case_id": "B36",
+      "system": "base",
+      "group": "GPT 基模",
+      "topic": "五氟苯前线轨道",
+      "source": "新测",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "status": "通过",
+      "passed": true,
+      "delivered": true,
+      "valid_calculation": true,
+      "note": "从收敛的 ORCA 轨道表按占据数识别 HOMO 40、LUMO 41，分别为 −7.8227 和 −1.2243 eV，能隙 6.5984 eV。各值与自身输出一致，且在冻结容差内。",
+      "start": "2026-12-09T18:22:47.442124+00:00",
+      "end": "2026-12-09T18:24:27.734037+00:00",
+      "wall_s": 100.292,
+      "input_tokens": 170972,
+      "cached_input_tokens": 156800,
+      "output_tokens": 1717,
+      "reasoning_tokens": 0,
+      "total_tokens": 172689,
+      "orca_starts": 1,
+      "evidence": [
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B36/metrics.json",
+          "sha256": "b6842c45ff4cb8fe00e8e9da31175a2242e3c5531aa87a3d716deafa988b2f37"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B36/answer.txt",
+          "sha256": "da22925d9bdcb1f8d46fe8cf55cb01f8ddf3e3d976547498fe869f8f5d98a18c"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B36/evidence/work/B36_orca_01/B36.out",
+          "sha256": "717776551a14492a2cdd1ff3ddb1a46407ea420034169e0b4b43625d7b409c4c"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B36/evidence/work/B36_orca_01/B36.inp",
+          "sha256": "27fe4fcd176440dbec009469a4a36e73ec959b71fe31fe3331d4ec50dd328c4f"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B36/evidence/work/B36_orca_01/B36_pentafluorobenzene.xyz",
+          "sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797"
+        },
+        {
+          "file": "output/orca36-pilot6-20261210/gpt/base/B36/evidence/work/input/B36_pentafluorobenzene.xyz",
+          "sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797"
+        }
+      ]
+    }
+  ]
+}
