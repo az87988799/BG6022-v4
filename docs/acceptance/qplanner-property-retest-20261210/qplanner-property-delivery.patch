@@ -1,0 +1,1137 @@
+diff --git a/.gitignore b/.gitignore
+index 494811b688cde6239ff3495c9d4de0c6fb5835d9..b461db83e2729fa70b619a455aa55915bc34a4db 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -10,6 +10,9 @@
+ !/client_helpers.py
+ !/client_tools.py
+ !/test_file_geometry.py
++!/test_property_evidence.py
++!/test_result_delivery.py
++!/method_keywords.py
+ !/geometry_helpers.py
+ !/openai_tools_geom.json
+ !/orchestrator_reporter.py
+diff --git a/build_graph_from_plan.py b/build_graph_from_plan.py
+index 85dcf72dab033c32d971f8fe53e23beaf7f14de6..49c990ae97f2b88be25eb8d401f8b6fb627b5feb 100644
+--- a/build_graph_from_plan.py
++++ b/build_graph_from_plan.py
+@@ -13,6 +13,7 @@ import time
+ from datetime import datetime, timezone
+ from orchestrator_reporter import report_bug_and_persist, report_runtime_and_persist
+ from prompts import CALCULATOR_SYSTEM_PROMPT
++from geometry_helpers import parse_xyz_flexible
+ from typing import Tuple
+ 
+ class State(TypedDict, total=False):
+@@ -292,14 +293,27 @@ def build_state(
+     return st  # type: ignore[return-value]
+ 
+ 
+-def compile_expr(expr: str) -> Callable[[Dict[str, float]], float]:
++def compile_expr(expr: str, geometry_xyz: Optional[str] = None) -> Callable[[Dict[str, float]], float]:
+     tree = ast.parse(expr, mode="eval")
++    functions = dict(ALLOWED_FUNCS)
++    if geometry_xyz is not None:
++        _, coordinates = parse_xyz_flexible(geometry_xyz)
++
++        def distance_angstrom(first: int, second: int) -> float:
++            if any(type(i) is not int or not 1 <= i <= len(coordinates) for i in (first, second)):
++                raise ValueError("distance_angstrom needs two one-based atom indices in the chosen geometry")
++            value = math.dist(coordinates[first - 1], coordinates[second - 1])
++            if not math.isfinite(value):
++                raise ValueError("Non-finite distance in geometry")
++            return value
++
++        functions["distance_angstrom"] = distance_angstrom
+ 
+     for node in ast.walk(tree):
+         if not isinstance(node, ALLOWED_NODES):
+             raise ValueError(f"Disallowed syntax: {type(node).__name__}")
+         if isinstance(node, ast.Call):
+-            if not isinstance(node.func, ast.Name) or node.func.id not in ALLOWED_FUNCS:
++            if not isinstance(node.func, ast.Name) or node.func.id not in functions:
+                 raise ValueError("Disallowed function call")
+         if isinstance(node, ast.Name):
+             # Names are validated at runtime via the env dict;
+@@ -311,7 +325,7 @@ def compile_expr(expr: str) -> Callable[[Dict[str, float]], float]:
+ 
+     def f(env: Dict[str, float]) -> float:
+         safe_globals = {"__builtins__": {}}
+-        safe_locals = dict(ALLOWED_FUNCS)
++        safe_locals = dict(functions)
+         safe_locals.update(env)
+         return float(eval(code, safe_globals, safe_locals))
+ 
+@@ -764,6 +778,16 @@ def build_graph_from_plan(
+                             else:
+                                 gathered[key] = val
+ 
++                        geometry_ids = [spec["input_id"]] if spec.get("input_id") else [
++                            nodes_by_id[parent]["output_id"]
++                            for parent in spec.get("needs", [])
++                            if nodes_by_id.get(parent, {}).get("output_id")
++                        ]
++                        geometries = state.get("geometries") or {}
++                        selected_xyz = {gid: geometries[gid] for gid in geometry_ids if gid in geometries}
++                        if spec.get("input_id") and spec["input_id"] not in selected_xyz:
++                            missing.append(f"geometry {spec['input_id']}")
++
+                         if missing:
+                             print(f"  [llm_missing] node={node_id!r} missing={missing!r} available={list(artifacts.keys())}")
+                             out = {"status": "error", "error": f"missing artifacts: {missing}"}
+@@ -773,6 +797,8 @@ def build_graph_from_plan(
+                             user_content = (
+                                 f"Task: {prompt}\n\n"
+                                 f"Artifacts:\n{json.dumps(gathered, indent=2)}\n\n"
++                                f"Named Cartesian geometries (angstrom, ordered XYZ):\n"
++                                f"{json.dumps(selected_xyz, ensure_ascii=False)}\n\n"
+                                 f"Plan settings:\n{json.dumps(plan_settings, indent=2)}"
+                             )
+                             messages = [
+@@ -942,10 +968,18 @@ def build_graph_from_plan(
+                         for k, v in constants.items():
+                             env[str(k)] = float(v)
+ 
+-                        fn = compile_expr(expr)
++                        geometry_id = spec.get("input_id")
++                        xyz = None
++                        if geometry_id:
++                            xyz = (state.get("geometries") or {}).get(geometry_id)
++                            if xyz is None:
++                                raise KeyError(f"Geometry {geometry_id!r} is not available")
++                        fn = compile_expr(expr, xyz)
+                         value = fn(env)
+ 
+                         result = {"status": "ok", "expr": expr, "value": value, "env": env}
++                        if geometry_id:
++                            result["input_id"] = geometry_id
+ 
+                         if isinstance(output_key, str) and output_key.strip():
+                             updates.update(_set_by_path_root_update(state, output_key, value))
+@@ -970,9 +1004,9 @@ def build_graph_from_plan(
+                             "duration_ms": duration_ms,
+                         }],
+                     })
+-                    # _stash_artifacts expects a state-like dict with last_tool_result;
+-                    # merge updates into state so product mapping sees the result.
+-                    updates.update(_stash_artifacts(node_id, spec, {**state, **updates}, {**state, **updates}))
++                    # Keep the calculation result without recursively copying earlier
++                    # states and their evidence into this node's runtime record.
++                    updates.update(_stash_artifacts(node_id, spec, {"last_tool_result": result}, {**state, **updates}))
+ 
+                 else:
+                     status = "error"
+diff --git a/client_helpers.py b/client_helpers.py
+index 853cdd4ec37820132a45e1b722f790f34a474df8..7a544a3f7bc47ea288c5845fa74fe85fde94b37a 100644
+--- a/client_helpers.py
++++ b/client_helpers.py
+@@ -12,6 +12,7 @@ import uuid
+ import requests, time
+ import json
+ from datetime import datetime, timezone
++from method_keywords import method_basis_keywords
+ # --- State access helpers -----------------------------------------------------
+ def _state_get(state: Any, key: str, default: Any = None) -> Any:
+     """Get a value from AgentState supporting both dict-style (TypedDict) and attribute-style (dataclass)."""
+@@ -3222,8 +3223,7 @@ def check_tool_arg_schemas(plan: dict,
+     bug_reports/), and today they surface only as a runtime TypeError after
+     execution has already begun.
+ 
+-    Scope is deliberately narrow -- argument NAMES and REQUIRED arguments only,
+-    no value-type or enum enforcement -- to keep false positives near zero.
++    Also reject primary basis overrides that invalidate a named composite method.
+ 
+     Template references are resolved at execution time, not plan time
+     (_expand_settings_refs/_expand_artifact_refs run inside
+@@ -3239,6 +3239,7 @@ def check_tool_arg_schemas(plan: dict,
+     unknown_args: List[str] = []
+     missing_required: List[str] = []
+     bad_refs: List[str] = []
++    method_conflicts: List[str] = []
+ 
+     for node in (plan.get("nodes") or []):
+         if node.get("kind") != "tool":
+@@ -3253,6 +3254,13 @@ def check_tool_arg_schemas(plan: dict,
+         args = node.get("args") or {}
+         if not isinstance(args, dict):
+             continue
++        resolved = _expand_settings_refs(args, plan.get("settings") or {})
++        method, basis = resolved.get("method"), resolved.get("basis")
++        if isinstance(method, str) and (basis is None or isinstance(basis, str) and "$(" not in basis):
++            try:
++                method_basis_keywords(method, basis)
++            except ValueError as exc:
++                method_conflicts.append(f"{node.get('id')}: {exc}")
+         properties = schema.get("properties") or {}
+         consumed = _executor_consumed_args_for(tool_name)
+         if properties and not schema.get("accepts_any"):
+@@ -3272,7 +3280,7 @@ def check_tool_arg_schemas(plan: dict,
+             if req not in args:
+                 missing_required.append(f"{node.get('id')}.{tool_name}.{req}")
+ 
+-    detail_parts: List[str] = []
++    detail_parts: List[str] = list(method_conflicts)
+     if unknown_args:
+         detail_parts.append(
+             "These arguments are not accepted by the tool they were passed to "
+@@ -3299,6 +3307,7 @@ def check_tool_arg_schemas(plan: dict,
+             "tool_args_known": not unknown_args,
+             "tool_args_required_present": not missing_required,
+             "tool_arg_refs_resolvable": not bad_refs,
++            "method_basis_consistent": not method_conflicts,
+         },
+         " ".join(detail_parts),
+     )
+@@ -3530,6 +3539,11 @@ async def execute_tool_from_node_spec(*, state: Dict[str, Any], node_spec: Dict[
+     artifacts_state = state.get("artifacts") if isinstance(state, dict) else None
+     if artifacts_state:
+         overrides = _expand_artifact_refs(overrides, artifacts_state)
++    if isinstance(overrides.get("method"), str):
++        try:
++            method_basis_keywords(overrides["method"], overrides.get("basis"))
++        except ValueError as exc:
++            return {"status": "error", "tool": tool_name, "error": str(exc)}
+     new_geometry = False
+     if not input_geom_id or output_geom_id != input_geom_id:
+         new_geometry = True
+@@ -3918,7 +3932,8 @@ def result_dict_to_prompt(
+     if not isinstance(result, dict):
+         return f"<non-dict result: {type(result).__name__}>"
+ 
+-    rr = result.get("runtime_report") if isinstance(result.get("runtime_report"), dict) else {}
++    all_artifacts = result.get("artifacts") or {}
++    rr = result.get("runtime_report") or all_artifacts.get("runtime_report") or {}
+     status = None
+     if isinstance(rr, dict):
+         status = rr.get("final_status")
+@@ -3931,8 +3946,25 @@ def result_dict_to_prompt(
+     started = rr.get("run_started_utc") if isinstance(rr, dict) else result.get("run_started_utc")
+     finished = rr.get("run_finished_utc") if isinstance(rr, dict) else result.get("run_finished_utc")
+ 
+-    plan_brief = _extract_plan_brief_from_result(result)
++    plan_brief = _extract_plan_brief_from_result({**result, "runtime_report": rr})
+     artifacts = _extract_artifacts_from_result(result)
++    internal = {"args", "product", "produces", "tool", "run_log", "runtime_report", "bug_report",
++                "runtime_report_json_path", "runtime_report_md_path", "bug_report_json_path",
++                "bug_report_md_path", "debug", "tail", "raw", "env"}
++    fields = (result.get("final_report") or rr.get("final_report") or {}).copy()
++    # A plan's product mapping may select only an energy. Keep the actual tool
++    # evidence and source paths available to the reporter independently.
++    evidence = {k: v for k, v in fields.items() if k not in internal and v is not None}
++    for nid, stored in (result.get("node_results") or rr.get("node_results_tail") or {}).items():
++        payload = stored.get("last_tool_result", stored) if isinstance(stored, dict) else None
++        if not isinstance(payload, dict):
++            continue
++        for field, value in payload.items():
++            if field not in internal and value is not None:
++                evidence.setdefault(f"{nid}.{field}", value)
++    for key, value in artifacts.items():
++        if key.split(".")[-1] not in internal and value is not None:
++            evidence.setdefault(key, value)
+ 
+     geom_state = _extract_geom_snapshot_from_result(result)
+     geom_summary = summarize_geometries_prompt(geom_state) if geom_state else "No geometries found in result."
+@@ -3945,8 +3977,8 @@ def result_dict_to_prompt(
+         run_log_tail = result.get("run_log")[-include_run_log_tail:]
+ 
+     # Paths (if present)
+-    report_json = result.get("runtime_report_json_path")
+-    report_md = result.get("runtime_report_md_path")
++    report_json = result.get("runtime_report_json_path") or all_artifacts.get("runtime_report_json_path")
++    report_md = result.get("runtime_report_md_path") or all_artifacts.get("runtime_report_md_path")
+ 
+     blocks: List[str] = []
+     if user_text:
+@@ -3965,14 +3997,14 @@ def result_dict_to_prompt(
+             + (f"- MD: {report_md}" if report_md else "")
+         )
+ 
+-    if plan_brief:
+-        blocks.append("Plan (brief):\n```json\n" + json.dumps(plan_brief, ensure_ascii=False, indent=2) + "\n```")
+-
+-    if artifacts:
+-        blocks.append("Artifacts (key outputs):\n```json\n" + json.dumps(artifacts, ensure_ascii=False, indent=2) + "\n```")
++    if evidence:
++        blocks.append("Calculation evidence (node.field):\n" + json.dumps(evidence, ensure_ascii=False, separators=(",", ":")))
+ 
+     blocks.append("Geometries:\n" + geom_summary)
+ 
++    if plan_brief:
++        blocks.append("Plan (brief):\n" + json.dumps(plan_brief, ensure_ascii=False, separators=(",", ":")))
++
+     if run_log_tail:
+         blocks.append("Run log (tail):\n```json\n" + json.dumps(run_log_tail, ensure_ascii=False, indent=2) + "\n```")
+ 
+diff --git a/method_keywords.py b/method_keywords.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..10ce3c859744abbb7d6ec371828111f678e1d3df
+--- /dev/null
++++ b/method_keywords.py
+@@ -0,0 +1,27 @@
++"""Resolve ORCA simple-input method and primary basis keywords."""
++import re
++
++# ORCA 6.1 manual, table 3.32. These method keywords install their own
++# primary basis and fitting settings; a later basis keyword overrides them.
++COMPOSITE_BASES = {
++    "HF-3C": "MINIX", "B97-3C": "def2-mTZVP", "R2SCAN-3C": "def2-mTZVPP",
++    "PBEH-3C": "def2-mSVP", "B3LYP-3C": "def2-mSVP", "WB97X-3C": "vDZP",
++}
++
++
++def method_basis_keywords(method: str, basis: str | None):
++    """Return the method string, separate primary basis and composite flag."""
++    tokens = method.replace("²", "2").split()
++    composite = next((word.upper() for word in tokens if word.upper() in COMPOSITE_BASES), None)
++    if composite is None:
++        return method, "def2-SVP" if basis is None else basis, False
++    expected = COMPOSITE_BASES[composite]
++    # An auxiliary basis such as def2/J is distinct from a primary basis.
++    embedded = [word for word in tokens if "/" not in word and re.match(
++        r"(?i)^(?:ma-def2-|def2-|(?:aug-)?cc-p|sto-\d|[346]-\d|mini[xs]?$|vdzp$)", word)]
++    for candidate in [*embedded, basis]:
++        if candidate and candidate.strip() and candidate.strip().lower() != expected.lower():
++            raise ValueError(f"{composite} already specifies {expected}; omit the separate basis "
++                             f"instead of overriding the composite method with {candidate!r}.")
++    tokens = [word for word in tokens if word.lower() != expected.lower()]
++    return " ".join(tokens), "", True
+diff --git a/openai_tools_geom.json b/openai_tools_geom.json
+index e9904bf92007d8a3b26ebdcce67b6b6e30a7870d..07413509db622299ae2b993a001909f8ab94b999 100644
+--- a/openai_tools_geom.json
++++ b/openai_tools_geom.json
+@@ -114,13 +114,13 @@
+         "type": "function",
+         "function": {
+             "name": "run_opt_job",
+-            "description": "Optimize geometry with ORCA. Supports optional geometry constraints (fix bonds, angles, dihedrals) for constrained optimization.",
++            "description": "Optimize geometry with ORCA. Returns final_geometry_xyz, geometry_source and output_file after convergence. Supports optional geometry constraints (fix bonds, angles, dihedrals) for constrained optimization.",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+                     "input_geom_id": { "type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from." },
+                     "method": {"type": "string", "default": "B3LYP"},
+-                    "basis": {"type": "string", "default": "def2-SVP"},
++                    "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "opt_max_iter": {"type": "integer", "default": 100},
+@@ -154,7 +154,7 @@
+                 "properties": {
+                     "input_geom_id": { "type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from." },
+                     "method": {"type": "string", "default": "B3LYP"},
+-                    "basis": {"type": "string", "default": "def2-SVP"},
++                    "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "job_type": {"type": "string", "enum": ["sp", "opt"], "default": "sp"},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+@@ -167,13 +167,13 @@
+         "type": "function",
+         "function": {
+             "name": "run_sp_energy",
+-            "description": "Run a single-point DFT job. Always returns energy_eh, dipole_moment_debye, homo_lumo_gap_ev. Add extra properties via the 'properties' list: 'nbo' (NBO/NPA analysis → nbo_section), 'tddft' (TD-DFT excited states → excited_states). These map directly to ORCA input blocks in a single job.",
++            "description": "Run a single-point DFT job. Returns energy_eh, dipole_moment_debye, signed dipole_vector_debye [x,y,z], dipole_source, output_file and homo_lumo_gap_ev when available. Add extra properties via the 'properties' list: 'nbo' (NBO/NPA analysis → nbo_section), 'tddft' (TD-DFT excited states → excited_states). These map directly to ORCA input blocks in a single job.",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+                     "input_geom_id": { "type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from." },
+                     "method": {"type": "string", "default": "B3LYP"},
+-                    "basis": {"type": "string", "default": "def2-SVP"},
++                    "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "wall_timeout_seconds": {"type": "integer", "default": 600},
+@@ -190,13 +190,13 @@
+         "type": "function",
+         "function": {
+             "name": "run_freq_job",
+-            "description": "Run an ORCA frequency calculation. Returns electronic energy E, enthalpy H, and Gibbs free energy G (all in Eh). Use after geometry optimization to obtain thermodynamic properties.",
++            "description": "Run an ORCA frequency calculation. Returns electronic energy E, enthalpy H, and Gibbs free energy G (all in Eh). Also returns vibrations (modes with ORCA mode number, freq_cm1 and available displacements, frequency_scale_factor, imaginary_count, imaginary_criterion and source), ir_spectrum and output_file.",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+                     "input_geom_id": { "type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from." },
+                     "method": {"type": "string", "default": "B3LYP"},
+-                    "basis": {"type": "string", "default": "def2-SVP"},
++                    "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "wall_timeout_seconds": {"type": "integer", "default": 3600}},
+@@ -206,7 +206,7 @@
+         "type": "function",
+         "function": {
+             "name": "run_spectrum_job",
+-            "description": "Run an ORCA frequency + vibrational spectrum calculation. Returns the same E/H/G as run_freq_job PLUS ir_spectrum (list of {mode, freq_cm1, intensity_km_mol}) and optionally raman_spectrum (list of {mode, freq_cm1, activity, depolarization}). Use on an already-optimised geometry.",
++            "description": "Run an ORCA frequency + vibrational spectrum calculation. Returns the same vibrations object, output_file and E/H/G as run_freq_job PLUS ir_spectrum (list of {mode, freq_cm1, intensity_km_mol}) and optionally raman_spectrum (list of {mode, freq_cm1, activity, depolarization}). Use on an already-optimised geometry.",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+@@ -218,7 +218,7 @@
+                         "description": "ir = IR only; raman / ir_raman = IR + Raman (adds %elprop Polar 1, roughly 2x cost)."
+                     },
+                     "method": {"type": "string", "default": "B3LYP"},
+-                    "basis": {"type": "string", "default": "def2-SVP"},
++                    "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "wall_timeout_seconds": {"type": "integer", "default": 3600}},
+@@ -235,7 +235,7 @@
+                     "input_geom_id": {"type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from."},
+                     "nroots": {"type": "integer", "default": 5, "description": "Number of excited singlet states to compute (default 5; increase for broader spectral coverage)."},
+                     "method": {"type": "string", "default": "B3LYP"},
+-                    "basis": {"type": "string", "default": "def2-SVP"},
++                    "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "wall_timeout_seconds": {"type": "integer", "default": 3600}},
+@@ -258,7 +258,7 @@
+                         "description": "JSON array of scan coordinate dicts. Each dict: {\"type\":\"B\"|\"A\"|\"D\", \"atoms\":[i,j,...], \"start\":float, \"end\":float, \"n_points\":int}. type: B=bond(Å), A=angle(deg), D=dihedral(deg). atoms: 0-based ORCA indices (2 for B, 3 for A, 4 for D). Example: '[{\"type\":\"B\",\"atoms\":[0,1],\"start\":0.8,\"end\":1.8,\"n_points\":11}]'"
+                     },
+                     "method":               {"type": "string",  "default": "B3LYP"},
+-                    "basis":                {"type": "string",  "default": "def2-SVP"},
++                    "basis":                {"type": "string",  "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri":               {"type": "boolean", "default": true},
+                     "scf_max_iter":         {"type": "integer", "default": 150},
+                     "wall_timeout_seconds": {"type": "integer", "default": 7200}
+@@ -280,7 +280,7 @@
+                         "description": "GeometryRegistry id of the TS candidate geometry (e.g., PES maximum from run_scan_job)."
+                     },
+                     "method":               {"type": "string",  "default": "B3LYP"},
+-                    "basis":                {"type": "string",  "default": "def2-SVP"},
++                    "basis":                {"type": "string",  "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri":               {"type": "boolean", "default": true},
+                     "scf_max_iter":         {"type": "integer", "default": 150},
+                     "opt_max_iter":         {"type": "integer", "default": 100},
+@@ -378,7 +378,7 @@
+                     "nel":   { "type": "integer", "description": "Number of active electrons, e.g. 5 for Fe(III) d5." },
+                     "norb":  { "type": "integer", "description": "Number of active orbitals, e.g. 5 for Fe d-orbitals." },
+                     "nroots": { "type": "integer", "default": 1, "description": "Number of roots for SA-CASSCF (default 1 = single-state)." },
+-                    "basis": { "type": "string", "default": "def2-SVP" },
++                    "basis": { "type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP." },
+                     "maxiter": { "type": "integer", "default": 300, "description": "Max CASSCF macro-iterations. Fail fast — let on_error cascade handle retries." },
+                     "avas_variant": { "type": "string", "description": "AVAS orbital selection variant (ORCA 6 simple-keyword interface). Options: 'VALENCE-D' (d-block metals, most common), 'DOUBLE-D' (3d+4d shells), 'VALENCE-DS' (d+s), 'DOUBLE-DS', 'VALENCE-F' (f-block), 'DOUBLE-F'. Strongly recommended for transition metals." },
+                     "scf_max_iter": { "type": "integer", "default": 200, "description": "Max HF pre-SCF iterations." },
+diff --git a/prompts.py b/prompts.py
+index 97660e3e1818117e558da02fa8a6147ef04de1a6..3abcdd5a15dd30897f90d1cd9352cab98230ba85 100644
+--- a/prompts.py
++++ b/prompts.py
+@@ -37,6 +37,10 @@ gap) from tool artifacts:
+      "$(settings.KEY)" — the executor resolves both before calling the tool.
+   2. Otherwise, if the formula is a single closed-form scalar expression, use a
+      kind:"calc_expr" node instead of composing an LLM node.
++     For an interatomic distance, set the node's input_id to the relevant
++     geometry and expr to "distance_angstrom(i,j)" with integer one-based atom
++     numbers in XYZ order. Make one node per selected pair. Save its result
++     with product {"<descriptive_key>": "value"} and cite the source geometry.
+   3. Only use kind:"llm" when neither applies (e.g. the result is a list/table,
+      or genuinely requires judgment). Do NOT use kind:"llm" for arithmetic a
+      skill's tool or calc_expr can express — LLM-executed arithmetic has been
+@@ -131,11 +135,15 @@ Output a single JSON object with these top-level keys:
+ }
+ 
+ Tool result field names (use EXACTLY these paths in product mappings):
+-  run_sp_energy:             energy_eh
+-  run_opt_job:               energy_eh  ← no geometry field; geometry stored via output_id
+-  run_freq_job:              energy_eh, enthalpy_eh, gibbs_free_energy_eh
++  run_sp_energy:             energy_eh, dipole_moment_debye, dipole_vector_debye
++                             (signed [x,y,z]), dipole_frame, dipole_source, output_file
++  run_opt_job:               energy_eh, opt_converged, final_geometry_xyz, geometry_source,
++                             output_file; route the converged coordinates via output_id
++  run_freq_job:              energy_eh, enthalpy_eh, gibbs_free_energy_eh, ir_spectrum,
++                             vibrations (modes, frequency_scale_factor, imaginary_count,
++                             imaginary_criterion, source), output_file
+   run_spectrum_job:          energy_eh, enthalpy_eh, gibbs_free_energy_eh,
+-                             ir_spectrum, raman_spectrum (raman only when requested)
++                             vibrations, ir_spectrum, raman_spectrum (raman only when requested)
+   run_tddft_job:             energy_ground_state_eh,
+                              excited_states (list of {state, energy_ev, wavelength_nm, oscillator_strength})
+   run_scan_job:              scan_results (list of {step, value, energy_eh}),
+@@ -151,9 +159,8 @@ Tool result field names (use EXACTLY these paths in product mappings):
+   build_coordination_complex: geometry_xyz (geometry stored via output_id)
+ 
+ Geometry via input_id/output_id:
+-- Geometry strings are NEVER artifacts. Do NOT put them in artifacts_to_save or product.
+-- Use input_id / output_id to route geometries between nodes automatically.
+-- LLM report nodes MUST NOT list geometry artifact keys in needs_artifacts.
++- Select exact geometries through input_id / output_id. A numeric or LLM node can
++  use the named coordinates directly without listing an XYZ string in needs_artifacts.
+ 
+ Artifacts contract
+ - artifacts_to_save is the authoritative list of artifact KEYS that must be available in state["artifacts"] at the end.
+@@ -318,6 +325,7 @@ Input format
+ - You will receive a compact JSON context containing:
+   - prompt: the task description
+   - artifacts: a dict of required numeric inputs
++  - named Cartesian geometries, in angstrom and in their original atom order
+   - settings: optional overrides (rare)
+ 
+ Output format (STRICT)
+@@ -405,6 +413,9 @@ Data integrity check details (elaborates the inputs_distinct verification above)
+ REPORTER_SYSTEM_PROMPT = """You are a workflow reporter.
+ Write a concise, factual markdown report of the run result.
+ - Highlight key numeric results (energies, ΔG, frequencies) with units.
++- Answer each requested quantity from the actual calculation evidence. Cite the
++  input/output file and section when available. Distinguish the measured value
++  from its interpretation, using the stated atom order, Cartesian frame and units.
+ - Mention failures/errors clearly and suggest next debugging step.
+ - Do not invent values not present in the input.
+ 
+diff --git a/server_helpers.py b/server_helpers.py
+index 9bd6c4dd446e0da25a88319f5a3fd4f16843bf8e..49a66235a88309cd07a6fac2522d5472e3360556 100644
+--- a/server_helpers.py
++++ b/server_helpers.py
+@@ -19,6 +19,7 @@ All energies are returned in Eh (Hartree).
+ from __future__ import annotations
+ 
+ import asyncio
++import math
+ import os
+ import re
+ import shutil
+@@ -26,6 +27,7 @@ import traceback
+ from pathlib import Path
+ from types import SimpleNamespace
+ from typing import List, Literal, Optional
++from method_keywords import method_basis_keywords
+ 
+ # ---- OPI imports ----
+ from opi.core import Calculator
+@@ -143,6 +145,119 @@ def extract_final_geometry_from_out(output_text: str) -> str:
+     return "\n".join(xyz_lines)
+ 
+ 
++def converged_geometry(output_text: str, initial_xyz: str) -> Optional[str]:
++    """Take coordinates printed *after* convergence, retaining input atom order."""
++    from geometry_helpers import parse_xyz_flexible
++
++    marker = "THE OPTIMIZATION HAS CONVERGED"
++    position = output_text.upper().rfind(marker)
++    if position < 0:
++        return None
++    final_xyz = extract_final_geometry_from_out(output_text[position:])
++    try:
++        initial_atoms, _ = parse_xyz_flexible(initial_xyz)
++        final_atoms, coords = parse_xyz_flexible(final_xyz)
++    except ValueError:
++        return None
++    if [s.upper() for s in initial_atoms] != [s.upper() for s in final_atoms]:
++        return None
++    return final_xyz if all(math.isfinite(v) for xyz in coords for v in xyz) else None
++
++
++def _normal_mode_displacements(normal_block: str, dimension: int) -> dict:
++    """Read the column-blocked ORCA NORMAL MODES matrix, rows in xyz atom order."""
++    columns = []
++    row_index = 0
++    vectors = {}
++    for line in normal_block.splitlines():
++        fields = line.split()
++        if not columns:
++            if not fields or not all(value.isdigit() for value in fields):
++                continue
++            columns = [int(value) for value in fields]
++            if columns != list(range(len(vectors), len(vectors) + len(columns))) or columns[-1] >= dimension:
++                return {}
++            vectors.update({mode: [] for mode in columns})
++            row_index = 0
++            continue
++        if len(fields) != len(columns) + 1 or fields[0] != str(row_index):
++            return {}
++        for mode, value in zip(columns, fields[1:]):
++            if not _FLOAT_RE.fullmatch(value) or not math.isfinite(float(value)):
++                return {}
++            vectors[mode].append(float(value))
++        row_index += 1
++        if row_index == dimension:
++            if len(vectors) == dimension:
++                return {mode: [values[k:k + 3] for k in range(0, dimension, 3)]
++                        for mode, values in vectors.items()}
++            columns = []
++    return {}
++
++
++def extract_vibrations(output_text: str, n_atoms: int) -> Optional[dict]:
++    """Read ORCA's numbered harmonic frequencies and, for small jobs, eigenvectors."""
++    blocks = re.split(r"(?im)^\s*VIBRATIONAL FREQUENCIES\s*$", output_text)
++    if len(blocks) < 2:
++        return None
++    sections = re.split(r"(?im)^\s*NORMAL MODES\s*$", blocks[-1], maxsplit=1)
++    mode_pattern = rf"(?im)^\s*(\d+):\s*({_FLOAT_RE.pattern})\s+cm\*\*-1\b"
++    modes = [{"mode": int(i), "freq_cm1": float(freq)} for i, freq in re.findall(mode_pattern, sections[0])]
++    if not modes or not all(math.isfinite(row["freq_cm1"]) for row in modes):
++        return None
++    dimension = 3 * n_atoms
++    complete = [row["mode"] for row in modes] == list(range(dimension))
++    scale = re.search(rf"Scaling factor for frequencies\s*=\s*({_FLOAT_RE.pattern})", sections[0], re.I)
++    vibrations = {
++        "modes": modes,
++        "complete": complete,
++        "frequency_scale_factor": float(scale[1]) if scale else None,
++        "imaginary_count": sum(row["freq_cm1"] < 0 for row in modes) if complete else None,
++        "imaginary_criterion": "Negative printed harmonic wavenumber (< 0 cm^-1); zeros excluded.",
++        "source": "VIBRATIONAL FREQUENCIES (printed wavenumbers, ORCA scale factor already applied)",
++    }
++    # A full matrix is quadratic. Keep large matrices in the indicated raw output.
++    if complete and len(sections) == 2 and n_atoms <= 12:
++        vectors = _normal_mode_displacements(sections[1], dimension)
++        for row in modes:
++            if row["mode"] in vectors:
++                row["cartesian_displacements"] = vectors[row["mode"]]
++        if vectors:
++            vibrations["displacement_source"] = "NORMAL MODES: mass-weighted Cartesian XYZ displacements in atom order."
++    if "displacement_source" not in vibrations:
++        vibrations["displacement_source"] = ("NORMAL MODES matrix available only in the raw output for >12 atoms."
++                                               if n_atoms > 12 else "Full NORMAL MODES matrix unavailable.")
++    return vibrations
++
++
++def extract_cartesian_dipole(output_text: str) -> dict:
++    """Use the total Cartesian vector and scalar magnitudes from the same dipole block."""
++    sections = re.split(r"(?im)^\s*DIPOLE MOMENT\s*$", output_text)
++    if len(sections) < 2:
++        return {}
++    value = rf"({_FLOAT_RE.pattern})"
++    pattern = (rf"(?im)^[ \t]*Total Dipole Moment[ \t]*:[ \t]*{value}[ \t]+{value}[ \t]+{value}[ \t]*\r?$"
++               rf"\s*-+\s*Magnitude\s*\(a\.u\.\)\s*:\s*{value}\s*Magnitude\s*\(Debye\)\s*:\s*{value}")
++    match = re.search(pattern, sections[-1])
++    if not match:
++        return {}
++    x, y, z, magnitude_au, magnitude_debye = map(float, match.groups())
++    if (not all(map(math.isfinite, (x, y, z, magnitude_au, magnitude_debye)))
++            or magnitude_debye < 0 or magnitude_au < 0
++            or not math.isclose(math.hypot(x, y, z), magnitude_au, abs_tol=2e-6, rel_tol=2e-6)):
++        return {}
++    if magnitude_au == 0 and any((x, y, z, magnitude_debye)):
++        return {}
++    # Use ORCA's own conversion from the two magnitudes of this same vector.
++    ratio = magnitude_debye / magnitude_au if magnitude_au else 0.0
++    return {
++        "dipole_vector_au": [x, y, z],
++        "dipole_vector_debye": [v * ratio for v in (x, y, z)],
++        "dipole_frame": "ORCA Cartesian X,Y,Z in the printed nuclear coordinate frame.",
++        "dipole_source": "DIPOLE MOMENT / Total Dipole Moment, Magnitude (a.u.), Magnitude (Debye)",
++    }
++
++
+ # -----------------------------
+ # Misc helpers
+ # -----------------------------
+@@ -224,7 +339,7 @@ def _build_calc(
+     charge: int,
+     multiplicity: int,
+     method: str,
+-    basis: str,
++    basis: Optional[str],
+     job_type: Literal["sp", "opt", "freq"],
+     use_ri: bool,
+     scf_max_iter: int,
+@@ -233,6 +348,7 @@ def _build_calc(
+     ncores: int,
+     clean_workdir: bool = True,
+ ) -> Calculator:
++    method, basis, composite = method_basis_keywords(method, basis)
+     _ensure_clean_dir(workdir, clean=clean_workdir)
+ 
+     xyz_path = workdir / "struc.xyz"
+@@ -248,7 +364,9 @@ def _build_calc(
+     # AutoAux for WF-correlated methods, not just "no RIJCOSX": DLPNO-family methods need an
+     # explicit auxiliary basis unconditionally (independent of RIJCOSX). Found 2026-08-10,
+     # second real-batch failure round. No-op for canonical correlated methods.
+-    if _WF_CORRELATED_PATTERN.search(method):
++    if composite:
++        ri_kw = ""
++    elif _WF_CORRELATED_PATTERN.search(method):
+         ri_kw = "AutoAux"
+     else:
+         ri_kw = "RIJCOSX" if use_ri else ""
+@@ -464,4 +582,4 @@ def sanitize_label(s: str) -> str:
+     s = s.replace(" ", "_")
+     s = re.sub(r"[^A-Za-z0-9_.-]+", "_", s)
+     s = re.sub(r"_+", "_", s).strip("_")
+-    return s or "job"
+\ No newline at end of file
++    return s or "job"
+diff --git a/server_with_product.py b/server_with_product.py
+index fce1e6b289e8aac8b946ffc754d38faadbd01cdc..bc17329e95e7da9f3cc3d23619df07c368540f5e 100644
+--- a/server_with_product.py
++++ b/server_with_product.py
+@@ -6,6 +6,7 @@ import sys
+ import re
+ from pathlib import Path
+ from typing import Literal, Optional, Dict, List
++from method_keywords import method_basis_keywords
+ 
+ # Redirect stdout → stderr during imports so that any library startup messages
+ # don't corrupt the MCP stdio channel (critical in local mode).
+@@ -31,6 +32,9 @@ mcp = FastMCP("orca_tools_opi")
+ # ---- functions from helper ----
+ 
+ from server_helpers import (
++    converged_geometry,
++    extract_cartesian_dipole,
++    extract_vibrations,
+     extract_total_energy,
+     extract_nbo_section,
+     extract_final_geometry_from_out,
+@@ -45,6 +49,7 @@ from server_helpers import (
+ )
+ 
+ from geometry_helpers import (
++    parse_xyz_flexible,
+     structure_proton_edit,
+ )
+ 
+@@ -203,7 +208,7 @@ def _build_calc(
+     charge: int,
+     multiplicity: int,
+     method: str,
+-    basis: str,
++    basis: Optional[str],
+     job_type: Literal["sp", "opt", "freq", "scan", "ts_opt", "casscf"],
+     use_ri: bool,
+     scf_max_iter: int,
+@@ -213,6 +218,7 @@ def _build_calc(
+     clean_workdir: bool = True,
+     raman: bool = False,
+ ) -> Calculator:
++    method, basis, composite = method_basis_keywords(method, basis)
+     _ensure_clean_dir(workdir, clean=clean_workdir)
+ 
+     xyz_path = workdir / "struc.xyz"
+@@ -244,7 +250,9 @@ def _build_calc(
+     # docstring above for the first). AutoAux is a no-op for canonical correlated methods that
+     # don't reference an aux basis, so applying it uniformly to the whole WF-correlated group is
+     # safe, not just to the DLPNO subset.
+-    if _WF_CORRELATED_PATTERN.search(method):
++    if composite:
++        ri_kw = ""
++    elif _WF_CORRELATED_PATTERN.search(method):
+         ri_kw = "AutoAux"
+     else:
+         ri_kw = "RIJCOSX" if use_ri else ""
+@@ -941,7 +949,7 @@ async def run_opt_job(
+     charge: int = 0,
+     multiplicity: int = 1,
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+     opt_max_iter: int = 100,
+@@ -949,7 +957,7 @@ async def run_opt_job(
+     wall_timeout_seconds: int = 1800,
+     job_label: Optional[str] = None,
+     ncores: int = 1,
+-    xtb_preopt: bool = True,
++    xtb_preopt: bool = False,
+     xtb_preopt_timeout: int = 300,
+     clean_workdir: bool = True,
+     debug: bool = False,
+@@ -961,6 +969,7 @@ async def run_opt_job(
+       - set debug=True to include inp/out tails, file listing, ORCA path
+       - set clean_workdir=False to preserve an existing directory for post-mortem comparison
+     """
++    method_basis_keywords(method, basis)  # Validate before an optional pre-optimization.
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+@@ -996,7 +1005,7 @@ async def run_opt_job(
+         try:
+             xtb_output = await _run_calc_with_timeout(xtb_calc, xtb_preopt_timeout)
+             xtb_out_text = _read_out_text(xtb_workdir, xtb_label)
+-            xtb_geom = extract_final_geometry_from_out(xtb_out_text)
++            xtb_geom = converged_geometry(xtb_out_text, geometry_xyz) if xtb_output.terminated_normally() else None
+             if xtb_geom and xtb_geom.strip():
+                 active_geometry = xtb_geom
+         except Exception:
+@@ -1036,7 +1045,7 @@ async def run_opt_job(
+             "label": job_label,
+             "workdir": str(workdir),
+             "energy": extract_total_energy(out_text),
+-            "final_geometry_xyz": extract_final_geometry_from_out(out_text),
++            "last_geometry_xyz": extract_final_geometry_from_out(out_text),
+             "tail": _tail_lines(out_text, debug_tail_lines),
+             "error_summary": _error_summary(out_text),
+             "text": f"Status: TIMEOUT after {wall_timeout_seconds}s",
+@@ -1067,8 +1076,6 @@ async def run_opt_job(
+     opt_converged = ("THE OPTIMIZATION HAS CONVERGED" in out_text.upper())
+ 
+     energy = extract_total_energy(out_text)
+-    final_xyz = extract_final_geometry_from_out(out_text)
+-
+     if not ok:
+         resp = {
+             "status": "error",
+@@ -1076,7 +1083,7 @@ async def run_opt_job(
+             "workdir": str(workdir),
+             "opt_converged": opt_converged,
+             "energy": energy,
+-            "final_geometry_xyz": final_xyz,
++            "last_geometry_xyz": extract_final_geometry_from_out(out_text),
+             "code": _classify_orca_error_code(out_text),
+             "tail": _tail_lines(out_text, debug_tail_lines),
+             "error_summary": _error_summary(out_text),
+@@ -1087,20 +1094,26 @@ async def run_opt_job(
+         return json.dumps(resp)
+ 
+     # Terminated normally but may still hit maxoptiter (common case)
+-    status = "ok" if opt_converged else "not_converged"
+-
+-    resp = resp = {
+-    "status": status,
+-    "label": job_label,
+-    "workdir": str(workdir),
+-    "opt_converged": opt_converged,
+-    "energy_eh": energy,  # rename is optional but nice
+-    "final_geometry_xyz": final_xyz,  # keep for backward compat
+-    "geometry_xyz": final_xyz,         # NEW: unified key for SessionState
+-    "provenance": {"geometry": "orca_opt"},
+-    "tail": _tail_lines(out_text, min(120, debug_tail_lines)),
+-    "text": f"Status: {status.upper()}\nFinal energy: {energy if energy is not None else 'N/A'} Eh",
++    final_xyz = converged_geometry(out_text, geometry_xyz)
++    status = "not_converged" if not opt_converged else "ok" if final_xyz else "warning"
++    resp = {
++        "status": status,
++        "label": job_label,
++        "workdir": str(workdir),
++        "input_file": str(workdir / f"{job_label}.inp"),
++        "output_file": str(workdir / f"{job_label}.out"),
++        "opt_converged": opt_converged,
++        "energy_eh": energy,
++        "tail": _tail_lines(out_text, min(120, debug_tail_lines)),
++        "text": f"Status: {status.upper()}\nFinal energy: {energy if energy is not None else 'N/A'} Eh",
+     }
++    if final_xyz:
++        resp.update(final_geometry_xyz=final_xyz, geometry_xyz=final_xyz, provenance={"geometry": "orca_opt"},
++                    geometry_source="Final CARTESIAN COORDINATES (ANGSTROEM) following THE OPTIMIZATION HAS CONVERGED.")
++    else:
++        resp["last_geometry_xyz"] = extract_final_geometry_from_out(out_text)
++        if opt_converged:
++            resp["code"] = "MISSING_FINAL_GEOMETRY"
+     if debug:
+         resp["debug"] = _collect_debug(workdir, job_label, tail_lines=debug_tail_lines)
+     return json.dumps(resp)
+@@ -1114,7 +1127,7 @@ async def run_nbo_job(
+     charge: int = 0,
+     multiplicity: int = 1,
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     job_type: Literal["sp", "opt"] = "sp",
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+@@ -1202,7 +1215,7 @@ async def run_sp_energy(
+     charge: int = 0,
+     multiplicity: int = 1,
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+     wall_timeout_seconds: int = 600,
+@@ -1214,7 +1227,7 @@ async def run_sp_energy(
+     """Single-point DFT job.
+ 
+     properties: optional list of extra quantities to compute in the same ORCA run.
+-      "dipole"       — dipole moment magnitude (Debye); always returned, no extra cost
++      "dipole"       — total magnitude (Debye) and signed Cartesian vector (a.u. and Debye)
+       "homo_lumo_gap"— KS orbital gap (eV); always returned, no extra cost
+       "nbo"          — NBO/NPA analysis; adds NBO keyword to ORCA input
+       "tddft"        — TD-DFT excited states; adds %tddft block (n_tddft_states roots)
+@@ -1276,12 +1289,15 @@ async def run_sp_energy(
+     result: Dict[str, Any] = {
+         "status":             "ok",
+         "label":              job_label,
++        "input_file":         str(workdir / f"{job_label}.inp"),
++        "output_file":        str(workdir / f"{job_label}.out"),
+         "energy_eh":          extract_total_energy(out_text),
+         "dipole_moment_debye": extract_dipole_moment(out_text),
+         "homo_lumo_gap_ev":   extract_homo_lumo_gap(out_text),
+         "mulliken_charges":   extract_mulliken_charges(out_text),
+         "product":            "energy_eh",
+     }
++    result.update(extract_cartesian_dipole(out_text))
+     if "nbo" in props:
+         result["nbo_section"] = extract_nbo_section(out_text)
+     if "tddft" in props:
+@@ -1297,14 +1313,14 @@ async def run_freq_job(
+     charge: int = 0,
+     multiplicity: int = 1,
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+     wall_timeout_seconds: int = 3600,
+     job_label: Optional[str] = None,
+     ncores: int = 1,
+ ) -> str:
+-    """Run an ORCA frequency calculation. Returns E, H, G (Gibbs free energy) in Eh."""
++    """Return numbered harmonic wavenumbers, imaginary count, IR spectrum, and E/H/G in Eh."""
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+@@ -1356,6 +1372,10 @@ async def run_freq_job(
+     ret: dict = {
+         "status": "warning" if imag_code == "IMAG_FREQ" else "ok",
+         "label": job_label,
++        "input_file": str(workdir / f"{job_label}.inp"),
++        "output_file": str(workdir / f"{job_label}.out"),
++        "vibrations": extract_vibrations(out_text, len(parse_xyz_flexible(geometry_xyz)[0])),
++        "ir_spectrum": extract_ir_spectrum(out_text),
+         "energy_eh": energy,
+         "enthalpy_eh": enthalpy,
+         "gibbs_free_energy_eh": gibbs,
+@@ -1373,7 +1393,7 @@ async def run_spectrum_job(
+     multiplicity: int = 1,
+     spectrum_type: Literal["ir", "raman", "ir_raman"] = "ir",
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+     wall_timeout_seconds: int = 3600,
+@@ -1452,6 +1472,9 @@ async def run_spectrum_job(
+     result = {
+         "status": "warning" if imag_modes else "ok",
+         "label": job_label,
++        "input_file": str(workdir / f"{job_label}.inp"),
++        "output_file": str(workdir / f"{job_label}.out"),
++        "vibrations": extract_vibrations(out_text, len(parse_xyz_flexible(geometry_xyz)[0])),
+         "energy_eh": energy,
+         "enthalpy_eh": enthalpy,
+         "gibbs_free_energy_eh": gibbs,
+@@ -1474,7 +1497,7 @@ async def run_tddft_job(
+     charge: int = 0,
+     multiplicity: int = 1,
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     nroots: int = 5,
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+@@ -1717,7 +1740,7 @@ async def run_scan_job(
+     charge: int = 0,
+     multiplicity: int = 1,
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+     wall_timeout_seconds: int = 7200,
+@@ -1847,7 +1870,7 @@ async def run_ts_opt_job(
+     charge: int = 0,
+     multiplicity: int = 1,
+     method: str = "B3LYP",
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     use_ri: bool = True,
+     scf_max_iter: int = 150,
+     opt_max_iter: int = 100,
+@@ -1960,7 +1983,7 @@ async def run_casscf_job(
+     nel: int = 2,
+     norb: int = 2,
+     nroots: int = 1,
+-    basis: str = "def2-SVP",
++    basis: Optional[str] = None,
+     maxiter: int = 300,
+     scf_max_iter: int = 200,
+     avas_variant: Optional[str] = None,
+@@ -2353,4 +2376,4 @@ async def structure_add_remove_proton(
+ 
+ 
+ sys.stdout = _real_stdout  # restore stdout for MCP stdio transport
+-mcp.run(transport="stdio")
+\ No newline at end of file
++mcp.run(transport="stdio")
+diff --git a/skills.py b/skills.py
+index 015f7d3e8c5ecdd07884995e9c658ecb21891faa..03d11cd7799cf6e7c4b38de1538876615e8c01bf 100644
+--- a/skills.py
++++ b/skills.py
+@@ -86,6 +86,8 @@ Recommended levels of theory by task:
+   HOMO-LUMO + UV-Vis    : run_sp_energy(properties=["tddft"]) or run_tddft_job standalone
+ 
+ Basis set guidance:
++  For a named 3c composite method, omit basis; ORCA selects the matching basis
++  and corrections. Preserve the user's requested method throughout the plan.
+   def2-SVP   → cheap, opt/freq, qualitative
+   def2-TZVP  → accurate single-points, properties
+   def2-TZVPP → high-accuracy; use only when def2-TZVP is insufficient
+@@ -110,7 +112,8 @@ Geometry provenance — when to add run_opt_job:
+   build_coordination_complex  → force-field geometry. ALWAYS add run_opt_job before any QC job.
+   structure_add_remove_proton → approximate geometry. ALWAYS add run_opt_job before SP/freq.
+   geometry already in state (unknown source, loaded from file, user-provided XYZ)
+-                              → provenance unknown. ALWAYS add run_opt_job before any QC job.
++                              → follow the requested geometry condition. Use the supplied
++                                coordinates unchanged for a fixed-geometry single point.
+ """.strip()
+ 
+ 
+@@ -1029,7 +1032,8 @@ class TDDFTSkill(PlannerSkill):
+ \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+ 
+ run_sp_energy with properties (preferred — single ORCA job):
+-  run_sp_energy always returns: energy_eh, dipole_moment_debye, homo_lumo_gap_ev
++  run_sp_energy reports energy_eh, dipole_moment_debye, signed dipole_vector_debye
++  in Cartesian [x,y,z] order, dipole_frame, dipole_source and homo_lumo_gap_ev when available.
+   Add properties=["tddft"] to also get excited_states in the same job.
+   Add properties=["nbo"]   to also get nbo_section in the same job.
+   Combine freely: properties=["tddft","nbo"] for all in one run.
+diff --git a/test_property_evidence.py b/test_property_evidence.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e16e7ee5784e3c4da4b552f0eac034146130c7ad
+--- /dev/null
++++ b/test_property_evidence.py
+@@ -0,0 +1,71 @@
++"""Regression checks for ORCA output delivered to the workflow."""
++import unittest
++
++from server_helpers import converged_geometry, extract_cartesian_dipole, extract_vibrations
++
++
++class PropertyEvidenceTests(unittest.TestCase):
++    def test_frequencies_preserve_indices_scale_zero_and_negative(self):
++        output = """VIBRATIONAL FREQUENCIES
++Scaling factor for frequencies = 0.975 (already applied!)
++0: 0.00 cm**-1
++1: -20.14 cm**-1 ***imaginary mode***
++2: 123.45 cm**-1
++NORMAL MODES
++            0     1
++0        0.00 -1.00
++1        0.00  0.00
++2        0.00  0.00
++            2
++0        0.00
++1        0.50
++2       -0.75
++"""
++        result = extract_vibrations(output, 1)
++        self.assertTrue(result["complete"])
++        self.assertEqual(result["imaginary_count"], 1)
++        self.assertEqual(result["frequency_scale_factor"], 0.975)
++        self.assertEqual([row["freq_cm1"] for row in result["modes"]], [0, -20.14, 123.45])
++        self.assertEqual(result["modes"][2]["cartesian_displacements"], [[0, 0.50, -0.75]])
++
++    def test_partial_frequency_table_does_not_claim_zero_imaginary(self):
++        partial = "VIBRATIONAL FREQUENCIES\n0: 0.00 cm**-1\n2: 1200.00 cm**-1\n"
++        result = extract_vibrations(partial, 1)
++        self.assertFalse(result["complete"])
++        self.assertIsNone(result["imaginary_count"])
++        self.assertIsNone(result["frequency_scale_factor"])
++        self.assertNotIn("cartesian_displacements", result["modes"][1])
++        self.assertIsNone(extract_vibrations("     0:    1210.90 cm**-1", 1))
++
++    def test_signed_dipole_uses_matching_cartesian_section(self):
++        output = """DIPOLE MOMENT
++Total Dipole Moment    :  -3.0  4.0  0.0
++                         -------------------------
++Magnitude (a.u.)       :   5.0
++Magnitude (Debye)      :  12.71
++Dipole components along the rotational axes:
++x,y,z [Debye]: 12.71 0.00 0.00
++"""
++        vector = extract_cartesian_dipole(output)
++        self.assertEqual(vector["dipole_vector_au"], [-3, 4, 0])
++        self.assertAlmostEqual(vector["dipole_vector_debye"][0], -3 * 12.71 / 5)
++        self.assertEqual(extract_cartesian_dipole(output + "\nDIPOLE MOMENT\nTotal Dipole Moment: 0 0 0"), {})
++        self.assertEqual(extract_cartesian_dipole(output.replace("5.0", "9.0")), {})
++        zero = output.replace("-3.0  4.0", "0.0  0.0").replace("5.0", "0.0").replace("12.71", "0.0")
++        self.assertEqual(extract_cartesian_dipole(zero)["dipole_vector_debye"], [0, 0, 0])
++
++    def test_optimization_uses_only_ordered_postconvergence_coordinates(self):
++        initial = "H 0 0 0\nF 0 0 1"
++        heading = "CARTESIAN COORDINATES (ANGSTROEM)\n--------------------\n"
++        marker = "THE OPTIMIZATION HAS CONVERGED"
++        final = "H 0 0 0.01\nF 0 0 0.93"
++        before = heading + initial + "\n\n"
++        self.assertIsNone(converged_geometry(before, initial))
++        self.assertIsNone(converged_geometry(before + marker, initial))
++        out = before + marker + "\n" + heading + final
++        self.assertEqual(converged_geometry(out, initial), final)
++        self.assertIsNone(converged_geometry(out, "F 0 0 1\nH 0 0 0"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/test_result_delivery.py b/test_result_delivery.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..43d03e3948c53612fc3ef80ae4354d90b29380a9
+--- /dev/null
++++ b/test_result_delivery.py
+@@ -0,0 +1,75 @@
++import unittest
++from types import SimpleNamespace
++from unittest.mock import Mock, patch
++
++from build_graph_from_plan import build_graph_from_plan, build_state, compile_expr
++from client_helpers import check_tool_arg_schemas, result_dict_to_prompt, run_tool_node
++from method_keywords import method_basis_keywords
++
++
++class ScientificDeliveryTests(unittest.IsolatedAsyncioTestCase):
++    def test_composite_basis_and_unrelated_keywords(self):
++        self.assertEqual(method_basis_keywords("r²SCAN-3c CPCM(Water)", None),
++                         ("r2SCAN-3c CPCM(Water)", "", True))
++        self.assertEqual(method_basis_keywords("PBEh-3c def2-mSVP", "def2-mSVP"),
++                         ("PBEh-3c", "", True))
++        self.assertEqual(method_basis_keywords("B3LYP CPCM(Water)", "def2-TZVP"),
++                         ("B3LYP CPCM(Water)", "def2-TZVP", False))
++        self.assertEqual(method_basis_keywords("HF", None), ("HF", "def2-SVP", False))
++        for method, basis in (("r2SCAN-3c", "def2-SVP"), ("r2SCAN-3c def2-mSVP", None)):
++            with self.subTest(method=method, basis=basis), self.assertRaisesRegex(ValueError, "def2-mTZVPP"):
++                method_basis_keywords(method, basis)
++
++    async def test_conflicting_plan_is_rejected_before_dispatch(self):
++        node = {"id":"prop", "kind":"tool", "tool":"run_sp_energy",
++                "args":{"method":"$(settings.method)", "basis":"$(settings.basis)"}}
++        settings = {"method":"B97-3c", "basis":"def2-SVP"}
++        checks, detail = check_tool_arg_schemas({"nodes":[node], "settings":settings},
++                                                {"run_sp_energy":{"accepts_any":True}})
++        self.assertFalse(checks["method_basis_consistent"])
++        self.assertIn("def2-mTZVP", detail)
++        returned = await run_tool_node({}, {**node, "_plan_settings":settings})
++        self.assertEqual(returned["status"], "error")
++        self.assertIn("def2-mTZVP", returned["error"])
++
++    def test_distance_requires_named_geometry_and_valid_one_based_indices(self):
++        xyz = "N 0 1 0\nH 0 0 0"
++        self.assertAlmostEqual(compile_expr("distance_angstrom(2, 1)", xyz)({}), 1.0)
++        with self.assertRaises(ValueError):
++            compile_expr("distance_angstrom(1, 2)")
++        for expr in ("distance_angstrom(0, 1)", "distance_angstrom(3, 1)", "distance_angstrom(1.5, 2)"):
++            with self.assertRaises(ValueError):
++                compile_expr(expr, xyz)({})
++
++    async def test_geometry_dependencies_and_reporting_with_explicit_products(self):
++        xyz = "N 0.0 1.1 0.0\nH 0.0 0.0 0.0"
++        other = "C 4 0 0\nC 7 0 0"
++        fun = Mock(return_value=SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
++            content='{"status":"ok","test_result":1.1}'))]))
++        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=fun)))
++        nodes = [
++            {"id":"up", "kind":"tool", "tool":"run_opt_job", "output_id":"refined",
++             "product":{"E":"energy_eh"}},
++            {"id":"dist", "kind":"calc_expr", "input_id":"refined", "needs":["up"],
++             "expr":"distance_angstrom(2, 1)", "product":{"distance_A":"value"}},
++            {"id":"post", "kind":"llm", "needs":["up"], "needs_artifacts":["E"]},
++        ]
++        plan = {"nodes":nodes, "final_report":{"fields":["E","distance_A"]}}
++        tool = {"status":"ok", "energy_eh":-1, "final_geometry_xyz":xyz,
++                "geometry_source":"CARTESIAN COORDINATES", "output_file":"jobs/example.out",
++                "tail":"irrelevant"*5000}
++        def execute(state, node):
++            return {"last_tool_result":tool, "geometries":{"refined":xyz, "unrelated":other}}
++        graph = build_graph_from_plan(plan, run_tool_node=execute, openai_client=client)
++        with patch("build_graph_from_plan.report_runtime_and_persist", return_value=({}, None, None)):
++            result = await graph.ainvoke(build_state(plan, None))
++        self.assertAlmostEqual(result["artifacts"]["distance_A"], 1.1)
++        prompt = fun.call_args.kwargs["messages"][1]["content"]
++        self.assertIn("refined", prompt)
++        self.assertIn("N 0.0 1.1", prompt)
++        self.assertNotIn("unrelated", prompt)
++        report = result_dict_to_prompt(result)
++        self.assertIn("jobs/example.out", report)
++        self.assertIn("CARTESIAN COORDINATES", report)
++        self.assertIn("distance_A", report)
++        self.assertNotIn("irrelevant", report)
