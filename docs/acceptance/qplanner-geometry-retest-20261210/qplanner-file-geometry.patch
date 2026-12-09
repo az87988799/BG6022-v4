@@ -1,0 +1,402 @@
+diff --git a/.gitignore b/.gitignore
+index 92684d9..494811b 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -8,6 +8,8 @@
+ !/build_graph_from_plan.py
+ !/canonical_ir.py
+ !/client_helpers.py
++!/client_tools.py
++!/test_file_geometry.py
+ !/geometry_helpers.py
+ !/openai_tools_geom.json
+ !/orchestrator_reporter.py
+diff --git a/agent.py b/agent.py
+index 2e3cce0..35c510f 100644
+--- a/agent.py
++++ b/agent.py
+@@ -1,6 +1,7 @@
+ # nbo_agent_repl.py
+ import argparse
+ import asyncio
++from copy import deepcopy
+ import json
+ import os
+ import sys
+@@ -24,14 +25,8 @@ from client_helpers import (
+     load_xyz_as_geometry,
+     summarize_geometries_prompt,
+     geom_key_from_path,
+-    name_to_geometry_xyz,
+-    build_dimer_xyz,
+-    set_geometry_xyz,
+-    build_approach_scan_geometries,
+-    structure_add_remove_proton,
+     print_tool_output,
+     get_trivial_properties,
+-    pubchem_get_basic_properties,
+     ALLOWED_STATE_KEYS,
+     state_update,
+     state_get_tool_args,
+@@ -65,7 +60,8 @@ from client_helpers import (
+ )
+ from build_graph_from_plan import build_graph_from_plan, build_state, expand_template
+ from prompts import SYSTEM_PROMPT, CALCULATOR_SYSTEM_PROMPT, REPORTER_SYSTEM_PROMPT
+-from skills import run_planning_skills, collect_skill_client_tools
++from skills import run_planning_skills
++from client_tools import CLIENT_SIDE_TOOL_FUNCS
+ 
+ 
+ 
+@@ -78,18 +74,13 @@ LLM_MODEL = os.getenv("LLM_MODEL", "gpt-5.2")
+ _LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").strip() or None
+ 
+ OPENAI_TOOLS = json.loads(Path("openai_tools_geom.json").read_text(encoding="utf-8"))
+-CLIENT_SIDE_TOOL_FUNCS = {
+-    "name_to_geometry_xyz": name_to_geometry_xyz,
+-    "build_dimer_xyz": build_dimer_xyz,
+-    "set_geometry_xyz": set_geometry_xyz,
+-    "build_approach_scan_geometries": build_approach_scan_geometries,
+-    "pubchem_get_basic_properties": pubchem_get_basic_properties,
+-    "structure_add_remove_proton": structure_add_remove_proton,
+-    # Deterministic tool functions declared by skills (e.g. PKaSkill's
+-    # compute_pka_calibrated) are installed here automatically — a new skill
+-    # that needs its own calculator never requires editing this file.
+-    **collect_skill_client_tools(),
+-}
++
++
++def build_run_state(plan, session, state):
++    geometry_seed = {key: deepcopy(state[key]) for key in
++                     ("geometries", "geom_meta", "name_to_geom", "current_geom")
++                     if key in state}
++    return build_state(plan, session, seed=geometry_seed, client_side_tools=CLIENT_SIDE_TOOL_FUNCS)
+ 
+ 
+ class AgentState(TypedDict, total=False):
+@@ -624,9 +615,7 @@ async def main():
+                     graph = build_graph_from_plan(plan_pkg["plan"], get_tool_args=state_get_tool_args,
+                              run_tool_node=run_tool_node, openai_client=client)
+ 
+-                    init_state = build_state(plan_pkg["plan"], session, seed={
+-                        "client_side_tools": CLIENT_SIDE_TOOL_FUNCS,  # optional but recommended
+-                    },client_side_tools=CLIENT_SIDE_TOOL_FUNCS)
++                    init_state = build_run_state(plan_pkg["plan"], session, state)
+                     result = await graph.ainvoke(init_state)   # or graph.invoke(...)
+                     print("Done:", result.get("status", "unknown"))
+                     pprint(result.get("artifacts"))
+diff --git a/client_helpers.py b/client_helpers.py
+index 999d4ff..853cdd4 100644
+--- a/client_helpers.py
++++ b/client_helpers.py
+@@ -7,6 +7,7 @@ from pathlib import Path
+ from typing import Any, Dict, Optional, Set, Tuple, List
+ from dataclasses import dataclass, field
+ import hashlib
++import math
+ import uuid
+ import requests, time
+ import json
+@@ -35,6 +36,7 @@ NEEDS_GEOM_SINGLE = {'run_solvator_cluster_thermo', 'run_opt_job', 'run_nbo_job'
+ 
+ TOOLS_RETURNING_STRUCTURE = {
+     "name_to_geometry_xyz",
++    "load_xyz_as_geometry",
+     "build_coordination_complex",
+     "build_dimer_xyz",
+     "set_geometry_xyz",
+@@ -93,8 +95,8 @@ def extract_orca_hints(user_text: str) -> Dict[str, Any]:
+ 
+     return hints
+ 
+-def load_xyz_as_geometry(path: str) -> str:
+-    with open(path, "r", encoding="utf-8", errors="ignore") as f:
++def load_xyz_as_geometry(path: str, *, strict_file: bool = False) -> str:
++    with open(path, "r", encoding="utf-8-sig", errors="strict" if strict_file else "ignore") as f:
+         raw_lines = [ln.rstrip("\n\r") for ln in f.readlines()]
+ 
+     if not raw_lines:
+@@ -108,6 +110,11 @@ def load_xyz_as_geometry(path: str) -> str:
+         except ValueError:
+             natoms = None
+ 
++    if strict_file:
++        if len(first_tokens) != 1 or natoms is None or natoms < 1:
++            raise ValueError("Expected a positive XYZ atom count on the first line")
++        if len(raw_lines) < natoms + 2 or any(line.strip() for line in raw_lines[natoms + 2:]):
++            raise ValueError("XYZ atom count does not match a single coordinate frame")
+     if natoms is not None and len(raw_lines) >= natoms + 2:
+         coord_lines = raw_lines[2 : 2 + natoms]
+     else:
+@@ -116,7 +123,32 @@ def load_xyz_as_geometry(path: str) -> str:
+     if not coord_lines:
+         raise ValueError(f"No coordinate lines found in {path!r}")
+ 
++    if strict_file:
++        for index, line in enumerate(coord_lines, 1):
++            fields = line.split()
++            if len(fields) != 4 or not re.fullmatch(r"[A-Za-z]{1,3}", fields[0]):
++                raise ValueError(f"Invalid XYZ coordinate row {index}")
++            if not all(math.isfinite(float(value)) for value in fields[1:]):
++                raise ValueError(f"Non-finite coordinate in XYZ row {index}")
+     return "\n".join(coord_lines)
++
++
++def load_task_xyz_geometry(path: str, charge: Optional[int] = None,
++                           multiplicity: Optional[int] = None) -> dict:
++    """Load a single task-local XYZ frame. The graph binds it to node.output_id."""
++    try:
++        relative = Path(path)
++        if relative.anchor or relative.suffix.lower() != ".xyz":
++            raise ValueError("Expected a relative .xyz attachment path")
++        root = Path.cwd().resolve()
++        target = (root / relative).resolve()
++        if not target.is_relative_to(root):
++            raise ValueError("XYZ attachment is outside the task directory")
++        xyz = load_xyz_as_geometry(target, strict_file=True)
++    except (OSError, ValueError, TypeError) as exc:
++        return {"status": "error", "error": f"Could not load XYZ attachment: {exc}"}
++    return {"status": "ok", "geometry_xyz": xyz, "n_atoms": len(xyz.splitlines()),
++            "charge": charge, "multiplicity": multiplicity}
+ '''
+ def _ensure_geom_registry(state: Dict[str, Any]) -> GeometryRegistry:
+     """Ensure GeometryRegistry backing keys exist on dict state.
+@@ -3507,6 +3539,10 @@ async def execute_tool_from_node_spec(*, state: Dict[str, Any], node_spec: Dict[
+         if tool_name in NEEDS_GEOM_SINGLE and input_geom_id:
+             reg = get_geometry_registry(state)
+             xyz = reg.get_xyz(str(input_geom_id))
++            if not xyz:
++                return {"status": "error", "tool": tool_name,
++                        "error": f"Geometry {input_geom_id!r} is not available"}
++            overrides["input_geom_id"] = input_geom_id
+             chg, mult = reg.get_charge_mult(str(input_geom_id))
+             if xyz and ("geometry_xyz" not in overrides) and ("xyz" not in overrides):
+                 overrides["geometry_xyz"] = xyz
+@@ -3635,6 +3671,10 @@ async def execute_tool_from_node_spec(*, state: Dict[str, Any], node_spec: Dict[
+     except Exception:
+         payload = {"status": "ok", "tool": tool_name, "text": text}
+ 
++    if getattr(mcp_res, "isError", False):
++        payload["status"] = "error"
++        payload.setdefault("error", text)
++
+     # FastMCP wraps tool exceptions as plain text with "Error executing tool ..."
+     # Promote these to status=error so downstream geometry/artifact logic is skipped.
+     if payload.get("status") == "ok" and payload.get("text"):
+diff --git a/client_tools.py b/client_tools.py
+new file mode 100644
+index 0000000..2ebabf6
+--- /dev/null
++++ b/client_tools.py
+@@ -0,0 +1,18 @@
++"""Client-side plan tools shared by the interactive agent and benchmark runner."""
++from client_helpers import (
++    build_approach_scan_geometries, build_dimer_xyz, load_task_xyz_geometry,
++    name_to_geometry_xyz, pubchem_get_basic_properties, set_geometry_xyz,
++    structure_add_remove_proton,
++)
++from skills import collect_skill_client_tools
++
++CLIENT_SIDE_TOOL_FUNCS = {
++    "name_to_geometry_xyz": name_to_geometry_xyz,
++    "load_xyz_as_geometry": load_task_xyz_geometry,
++    "build_dimer_xyz": build_dimer_xyz,
++    "set_geometry_xyz": set_geometry_xyz,
++    "build_approach_scan_geometries": build_approach_scan_geometries,
++    "pubchem_get_basic_properties": pubchem_get_basic_properties,
++    "structure_add_remove_proton": structure_add_remove_proton,
++    **collect_skill_client_tools(),
++}
+diff --git a/openai_tools_geom.json b/openai_tools_geom.json
+index 4a78df9..e9904bf 100644
+--- a/openai_tools_geom.json
++++ b/openai_tools_geom.json
+@@ -55,6 +55,22 @@
+ 		}
+ 	},
+ 
++    "load_xyz_as_geometry": {
++        "type": "function",
++        "function": {
++            "name": "load_xyz_as_geometry",
++            "description": "Read the single XYZ frame from a task attachment. Set output_id on the tool node and use the same input_id on downstream calculation nodes.",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "path": {"type": "string", "description": "Relative .xyz file path in the current task directory."},
++                    "charge": {"type": "integer", "description": "Charge if specified."},
++                    "multiplicity": {"type": "integer", "description": "Spin multiplicity if specified."}
++                },
++                "required": ["path"]
++            }
++        }
++    },
+ 	"set_geometry_xyz": {
+ 		"type": "function",
+ 		"function": {
+diff --git a/prompts.py b/prompts.py
+index a7f4d72..97660e3 100644
+--- a/prompts.py
++++ b/prompts.py
+@@ -174,7 +174,7 @@ Explicit product mode (required when downstream nodes reference artifacts by nam
+ 
+ Geometry rules
+ - First, check state to see if the user has added geometries manually.
+-- If the user tells the directory of the xyz file, choose load_xyz_as_geometry to retrieve the geometry.
++- For a supplied task-local XYZ attachment use load_xyz_as_geometry with its relative path in args.path. Give the node an output_id and reference it as input_id on dependent calculation nodes.
+ - For coordination complexes (metal + ligands): use build_coordination_complex with args {metal: "Fe", ligands: ["chloride","chloride",...], geometry: "octahedral", charge: N, multiplicity: M}. Do NOT pass geometry IDs as metal/ligands args — pass element symbols and ligand names directly.
+ - Else, choose name_to_geometry_xyz to retrieve the geometry.
+ 
+diff --git a/test_file_geometry.py b/test_file_geometry.py
+new file mode 100644
+index 0000000..f12b37c
+--- /dev/null
++++ b/test_file_geometry.py
+@@ -0,0 +1,85 @@
++"""Focused regression checks for XYZ attachments in executable plans."""
++import os
++import tempfile
++import unittest
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import AsyncMock
++
++from agent import CLIENT_SIDE_TOOL_FUNCS, OPENAI_TOOLS, build_run_state
++from client_helpers import build_tool_schemas, check_tool_arg_schemas, run_tool_node
++from test_success_rate import CLIENT_SIDE_TOOL_FUNCS as BENCHMARK_TOOLS
++
++
++class FileGeometryTests(unittest.IsolatedAsyncioTestCase):
++    def setUp(self):
++        self.scratch = tempfile.TemporaryDirectory()
++        self.addCleanup(self.scratch.cleanup)
++        self.addCleanup(os.chdir, Path.cwd())
++        root = Path(self.scratch.name)
++        task = root / "task"
++        task.mkdir()
++        os.chdir(task)
++        self.xyz = "C 0 0 0\nO 0 0 1.15"
++        self.frame = "2\ncoordinates in angstrom\n" + self.xyz + "\n"
++        Path("input").mkdir()
++        Path("input/fragment.xyz").write_text(self.frame, encoding="utf-8")
++        (root/"outside.xyz").write_text(self.frame, encoding="utf-8")
++        self.session = SimpleNamespace(call_tool=AsyncMock())
++        self.node = {"id": "load_fragment", "kind": "tool", "tool": "load_xyz_as_geometry",
++                     "args": {"path": "input/fragment.xyz"}, "output_id": "fragment"}
++        self.plan = {"name": "attachment", "nodes": [self.node]}
++
++    async def test_registry_schema_and_named_output(self):
++        self.assertIs(CLIENT_SIDE_TOOL_FUNCS, BENCHMARK_TOOLS)
++        schemas = build_tool_schemas(client_side_funcs=CLIENT_SIDE_TOOL_FUNCS)
++        schema = OPENAI_TOOLS["load_xyz_as_geometry"]["function"]["parameters"]
++        self.assertEqual(schema["required"], schemas["load_xyz_as_geometry"]["required"])
++        self.assertEqual(set(schema["properties"]), set(schemas["load_xyz_as_geometry"]["properties"]))
++        checks, detail = check_tool_arg_schemas(self.plan, schemas)
++        self.assertTrue(all(checks.values()), detail)
++        state = build_run_state(self.plan, self.session, {})
++        result = await run_tool_node(state, self.node)
++        self.assertEqual(result["last_tool_result"]["status"], "ok")
++        self.assertEqual(result["geometries"]["fragment"].strip(), self.xyz)
++        self.session.call_tool.assert_not_awaited()
++
++    async def test_rejected_file_keeps_geometry_absent(self):
++        cases = [("missing.xyz", None), ("../outside.xyz", None),
++                 (str(Path("input/fragment.xyz").resolve()), None),
++                 ("wrong.txt", self.frame), ("short.xyz", "2\ncomment\nC 0 0 0\n"),
++                 ("nan.xyz", "1\ncomment\nC nan 0 0\n")]
++        state = build_run_state(self.plan, self.session, {})
++        for path, data in cases:
++            with self.subTest(path=path):
++                if data:
++                    Path(path).write_text(data, encoding="utf-8")
++                result = await run_tool_node(state, dict(self.node, args={"path": path}))
++                self.assertEqual(result["last_tool_result"]["status"], "error")
++                self.assertNotIn("fragment", result.get("geometries") or {})
++        self.session.call_tool.assert_not_awaited()
++
++    async def test_preload_survives_graph_creation_and_missing_id_is_rejected(self):
++        previous = {"geometries":{"manual":self.xyz}, "current_geom":"manual",
++                    "geom_meta":{"manual":{"charge":-1,"multiplicity":2}}}
++        state = build_run_state(self.plan, self.session, previous)
++        self.assertEqual(state["geometries"]["manual"], self.xyz)
++        self.assertEqual(state["geom_meta"]["manual"], previous["geom_meta"]["manual"])
++        self.assertIsNot(state["geometries"], previous["geometries"])
++        failed = await run_tool_node(state, {"id":"sp", "kind":"tool", "tool":"run_sp_energy",
++                                            "input_id":"missing", "args":{}})
++        self.assertEqual(failed["status"], "error")
++        self.session.call_tool.assert_not_awaited()
++
++    async def test_mcp_error_flag_is_respected_for_plain_text(self):
++        from mcp.types import CallToolResult, TextContent
++        self.session.call_tool.return_value = CallToolResult(
++            content=[TextContent(type="text", text="Unknown tool: unknown_name")], isError=True)
++        state = build_run_state(self.plan, self.session, {})
++        result = await run_tool_node(state, {"id":"x","kind":"tool","tool":"unknown_name","args":{}})
++        self.assertEqual(result["last_tool_result"]["status"], "error")
++        self.assertIn("Unknown tool", result["last_tool_result"]["error"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/test_success_rate.py b/test_success_rate.py
+index 4367011..753693e 100644
+--- a/test_success_rate.py
++++ b/test_success_rate.py
+@@ -73,11 +73,6 @@ from client_helpers import (
+     name_to_geometry_xyz,
+     load_xyz_as_geometry,
+     geom_key_from_path,
+-    pubchem_get_basic_properties,
+-    structure_add_remove_proton,
+-    build_dimer_xyz,
+-    set_geometry_xyz,
+-    build_approach_scan_geometries,
+     run_tool_node,
+     state_get_tool_args,
+     auto_display_spectra,
+@@ -89,7 +84,8 @@ from client_helpers import (
+     format_plan_validation_feedback,
+ )
+ from prompts import SYSTEM_PROMPT, REPORTER_SYSTEM_PROMPT
+-from skills import run_planning_skills, SKILL_REGISTRY, collect_skill_client_tools
++from skills import run_planning_skills, SKILL_REGISTRY
++from client_tools import CLIENT_SIDE_TOOL_FUNCS
+ from build_graph_from_plan import expand_template
+ 
+ LLM_MODEL    = os.getenv("LLM_MODEL", "gpt-5.2")
+@@ -151,19 +147,6 @@ EMPTY_STATE: dict = {
+     "default_charge": 0, "default_multiplicity": 1,
+ }
+ 
+-CLIENT_SIDE_TOOL_FUNCS = {
+-    "name_to_geometry_xyz": name_to_geometry_xyz,
+-    "pubchem_get_basic_properties": pubchem_get_basic_properties,
+-    "structure_add_remove_proton": structure_add_remove_proton,
+-    "build_dimer_xyz": build_dimer_xyz,
+-    "set_geometry_xyz": set_geometry_xyz,
+-    "build_approach_scan_geometries": build_approach_scan_geometries,
+-    # Skill-owned deterministic tools (e.g. PKaSkill's compute_pka_calibrated)
+-    # are installed here automatically — no manual edit needed per skill.
+-    **collect_skill_client_tools(),
+-}
+-
+-
+ # ─── Geometry pre-loading ──────────────────────────────────────────────────────
+ 
+ def _preload_geometries(specs: List[str], state: dict) -> None:
+@@ -214,14 +197,9 @@ _VALID_TOOLS = {
+     "run_solvator_cluster", "run_solvator_cluster_thermo",
+     "run_tddft_job", "run_scan_job", "run_ts_opt_job", "run_casscf_job",
+     "run_spectrum_job", "structure_add_remove_proton", "inspect_job",
+-    # Client-side tools
+-    "name_to_geometry_xyz", "load_xyz_as_geometry",
+-    "pubchem_get_basic_properties",
+-    "build_dimer_xyz", "set_geometry_xyz",
+-    "build_approach_scan_geometries",
+     # server-side MCP tools (also valid in plans):
+     "build_coordination_complex",
+-} | set(collect_skill_client_tools().keys())
++} | set(CLIENT_SIDE_TOOL_FUNCS)
+ 
+ 
+ def check_struct(plan: dict) -> Dict[str, bool]:

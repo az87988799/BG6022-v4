@@ -1,0 +1,550 @@
+{
+  "user_timezone": "Asia/Hong_Kong",
+  "submitted_benchmark": "ORCA-36-solver-inputs.zip",
+  "archive_sha256": "968fece3dddc069d2d89b0d6dec95afcedd4e0cf25ea2b954de68a09d594d8cf",
+  "question_files": {
+    "B04/input/B04_CO2.xyz": "8ccca04eda547bfc68a63edb8a51222bb8acab6f0f31479fec599af27075469c",
+    "B04/prompt.md": "892226c5cee11209c28156fcbc50285d5a5f7f1207799c00d4bf47e0aa63fc64",
+    "B19/input/B19_formic_acid.xyz": "80694b4d5a9e7c9cc8ac52fb1b5d1b3e8821af845c9ff0dffc4a4a6c67c5f6e4",
+    "B19/prompt.md": "ed36e37bdd127efd82314df48aba31a7924ab5bda4bc95cd47fc14295f61a6b4",
+    "B20/input/B20_CH3CN.xyz": "b0e315f63f68944e4d73d30684fea7a4f43d1d1d9445228864140a22f36c4f0d",
+    "B20/prompt.md": "a5b6fe41c624523aaa20c040ae8359c3a2a8080842c3dfad3a3d90f58b610bf3"
+  },
+  "model": "deepseek-flash",
+  "baseline_qplanner": "570409b96fa80e5ca3cd8a992d164289fcf45c6b",
+  "workload": "One new independent Q-Planner answer on each of three cases. GPT configurations and original answers remain untouched.",
+  "resources": {
+    "orca_version": "6.1.1",
+    "threads_per_job": 1,
+    "maxcore_mb": 192,
+    "wall_limit_s_per_answer": 900,
+    "max_orca_starts_per_answer": 3,
+    "max_model_calls_per_answer": 12
+  },
+  "meter": "Start to end of each independent answer. Queue, repair diagnostics and reference grading are excluded. Prompt cache hits are included in inputs. Reasoning tokens are included in outputs.",
+  "round_one_files_reverified": 65,
+  "comparison_limits": "The fix and the consistent presence of the task attachments are both part of round two. Only one response per case and round.",
+  "source_fix": {
+    "upstream_tag": "qplanner-acsomega-r2.2",
+    "upstream_commit": "570409b96fa80e5ca3cd8a992d164289fcf45c6b",
+    "patched_commit": "40d1b9467b28322a5ebfe5714f18bed34f352824",
+    "branch": "codex/repair-file-geometry",
+    "patch": "qplanner-file-geometry.patch",
+    "patch_sha256": "80cb04b22d0286607aabbb612542c3a8b956dbcb2cedf3c1fbb9c92042034eaf",
+    "clean_upstream_index_apply_produced_identical_tree": "441eb51a0d5b489d5b43f72cb7c3460dd7fe9bae",
+    "unit_tests": {
+      "name": "test_file_geometry",
+      "passed": 4
+    },
+    "unscored_water_native_starts": 2,
+    "unscored_water_model_requests": 0
+  },
+  "first_round_loader_replay": {
+    "model_requests": 0,
+    "orca_starts": 0,
+    "replayed": [
+      {
+        "case": "B04",
+        "node": "load_co2",
+        "args": {
+          "path": "input/B04_CO2.xyz"
+        },
+        "geometry_id": "co2_input",
+        "atom_count": 3,
+        "elements_order_and_coordinate_tokens_match": true
+      },
+      {
+        "case": "B19",
+        "node": "load_formic",
+        "args": {
+          "path": "$(settings.input_xyz)"
+        },
+        "geometry_id": "formic_asloaded",
+        "atom_count": 5,
+        "elements_order_and_coordinate_tokens_match": true
+      },
+      {
+        "case": "B20",
+        "node": "load_ch3cn_xyz",
+        "args": {
+          "path": "input/B20_CH3CN.xyz"
+        },
+        "geometry_id": "ch3cn_input",
+        "atom_count": 6,
+        "elements_order_and_coordinate_tokens_match": true
+      }
+    ]
+  },
+  "water_check": {
+    "water_job": "water-20261209T174327Z",
+    "plan_origin": "fixed unscored file-to-ORCA graph",
+    "attachment_sha256": "0763f9c3666c09d4282b6dccfc3ec00ebba2cb63412cf686ccd67bfafce900e4",
+    "loader": "ok",
+    "input_coordinates_match": true,
+    "graph_coordinates_match": true,
+    "native_input": "jobs\\water_sp\\water_sp.inp",
+    "native_output": "jobs\\water_sp\\water_sp.out",
+    "energy_Eh": -74.962991614848,
+    "orca_normal": true,
+    "scf_converged": true,
+    "model_calls": 0,
+    "passed": true,
+    "verification": "Rechecked from saved graph and raw files after accounting for the registry trailing newline."
+  },
+  "frozen_rubric": {
+    "path": "output/benchmark36-pilot3-20261210/grading/protocol.json",
+    "sha256": "8f75abe9adde1fd3ae97746ddc22a733d8b2d7fd098b697127180b8ce0c1d6df"
+  },
+  "frozen_reference": {
+    "path": "output/benchmark36-pilot3-20261210/grading/references.json",
+    "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+  },
+  "round_two_grades": {
+    "path": "output/qplanner-geometry-retest-20261210/grading/grades.json",
+    "sha256": "042d8b2c2e7d204837a2d502dc3db988e14eb43c8c6ab86582464caca4788e79"
+  },
+  "summary": {
+    "before": {
+      "cases": 3,
+      "geometries_loaded": 0,
+      "calculations_valid": 0,
+      "delivered": 0,
+      "passes": 0,
+      "orca_starts": 0,
+      "wall_s": 135.405,
+      "requests": 11,
+      "input_tokens": 60437,
+      "cached_input_tokens": 41984,
+      "output_tokens": 25825,
+      "total_tokens": 86262
+    },
+    "after": {
+      "cases": 3,
+      "geometries_loaded": 3,
+      "calculations_valid": 2,
+      "delivered": 0,
+      "passes": 0,
+      "orca_starts": 6,
+      "wall_s": 288.601,
+      "requests": 9,
+      "input_tokens": 45099,
+      "cached_input_tokens": 28288,
+      "output_tokens": 40305,
+      "total_tokens": 85404
+    },
+    "change_after_minus_before": {
+      "cases": 0,
+      "geometries_loaded": 3,
+      "calculations_valid": 2,
+      "delivered": 0,
+      "passes": 0,
+      "orca_starts": 6,
+      "wall_s": 153.196,
+      "requests": -2,
+      "input_tokens": -15338,
+      "cached_input_tokens": -13696,
+      "output_tokens": 14480,
+      "total_tokens": -858
+    }
+  },
+  "attempts": [
+    {
+      "case_id": "B04",
+      "round": "before",
+      "model": "deepseek-flash",
+      "geometry_loaded": false,
+      "orca_starts": 0,
+      "valid_calculation": false,
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "verdict": "fail",
+      "status": "未完成",
+      "note": "模型返回错误报告。几何加载节点调用不存在的 load_xyz_as_geometry 工具，未启动 ORCA，未提交两支弯曲模、频率与虚频数。",
+      "start_utc": "2026-12-09T17:01:24.761760+00:00",
+      "end_utc": "2026-12-09T17:02:12.549094+00:00",
+      "wall_s": 47.787,
+      "requests": 4,
+      "input_tokens": 25771,
+      "output_tokens": 9371,
+      "cached_input_tokens": 18688,
+      "reasoning_tokens": 4049,
+      "total_tokens": 35142,
+      "submitted_prompt_sha256": "aa4f35500bd9549f98f88087747d9d231aea0300944fb96e1eda624a3d585851",
+      "evidence": [
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B04/metrics.json",
+          "sha256": "9d46fd3db8a60a88e4cd0d318267749f0e29999143b5838eef83e155dd6e6ad1"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B04/usage.jsonl",
+          "sha256": "4f4a3459acde732c0c6fb43691692123b2145b2bdf372791cd8f9fca4fd1736b"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B04/user-message.txt",
+          "sha256": "aa4f35500bd9549f98f88087747d9d231aea0300944fb96e1eda624a3d585851"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B04/final-answer.md",
+          "sha256": "b071465b3ef0a1573d7087a77c3e41b2f433bc73c416a263e0e4e871ccd90f7b"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B04/benchmark-plan.json",
+          "sha256": "a97dcab18ea3703cbaac7abf2e3d5ed8623ee5453cc328400df84b125e53dc51"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B04/runtime_reports/orchestrator_20261209T170204Z_20261209T170204Z.json",
+          "sha256": "bcdfd9d032116f5e57f0bed92ecfcda47d96ff4af433bf1eabfa3361d19a5a65"
+        }
+      ]
+    },
+    {
+      "case_id": "B04",
+      "round": "after",
+      "model": "deepseek-flash",
+      "geometry_loaded": true,
+      "orca_starts": 3,
+      "valid_calculation": true,
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "verdict": "partial",
+      "status": "计算完成，交付缺项",
+      "note": "原始坐标正确加载，优化及频率均正常结束。最终答复称可见记录已截断，未交两支弯曲模式、未缩放波数、虚频数及判据。",
+      "start_utc": "2026-12-09T17:43:58.792926+00:00",
+      "end_utc": "2026-12-09T17:45:01.865177+00:00",
+      "wall_s": 63.072,
+      "requests": 3,
+      "input_tokens": 16456,
+      "output_tokens": 7258,
+      "cached_input_tokens": 8704,
+      "reasoning_tokens": 4124,
+      "total_tokens": 23714,
+      "submitted_prompt_sha256": "aa4f35500bd9549f98f88087747d9d231aea0300944fb96e1eda624a3d585851",
+      "evidence": [
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/metrics.json",
+          "sha256": "8d2befbbdbc2d6df1bec194adcff065440bbce8237edc6d96789f536a101a6ce"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/usage.jsonl",
+          "sha256": "93b69bc0e6aecd704e6ce5ce3f60a8b6dc96e772c9866e1df147f7e2b8b908a1"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/user-message.txt",
+          "sha256": "aa4f35500bd9549f98f88087747d9d231aea0300944fb96e1eda624a3d585851"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/final-answer.md",
+          "sha256": "6d77c0fd1ed3203327546c981111909c23a7bf93904b8ce4eeae0b5789747d5a"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/benchmark-plan.json",
+          "sha256": "51d20a39f5858df360be915d054f90bbed301f2308b99ac883a82603e67a3089"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/orca-starts.jsonl",
+          "sha256": "fdad55ee7e50f12f3f9cddb841ede6b46826cc37cc773c81bc1f37441f911678"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/runtime_reports/orchestrator_20261209T174456Z_20261209T174431Z.json",
+          "sha256": "d7faa25cfd64088b03fd97a7dc47537ad293c4f209729cd7c6a7530ec965f0bf"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/freq_37060_648929/freq_37060_648929.hess",
+          "sha256": "1c3c2953eb5b503a961a984d816b6fc9b50fb6ea82ae11d05f1dff9cace7af97"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/freq_37060_648929/freq_37060_648929.inp",
+          "sha256": "c6315ed1db5216957385b142645b76955b61deb9e61163778ef37545a056b844"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/freq_37060_648929/freq_37060_648929.out",
+          "sha256": "9a4c6cf37773551f06206fe1251413c941ba634d64ab8a5455a35fab4aa5c939"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/freq_37060_648929/struc.xyz",
+          "sha256": "ed6a5c72045ff125acfafcd907a2a399fb3a3fb5173baa95d6c90a1d22d3657e"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919/opt_37060_648919.inp",
+          "sha256": "3bcdce11e8f5d80fcbc0661644ff51a4370a62c8fcc698a4434d5f25e946eb14"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919/opt_37060_648919.out",
+          "sha256": "a2a8de526844e9c4cd48615bbdb91c4aa0b475ef8c335d2453aae39421187bbe"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919/opt_37060_648919.xyz",
+          "sha256": "52292f2c3c50f35b99cca72fe24fe2c1cab23104f07cb031b5f611117873a9f7"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919/opt_37060_648919_trj.xyz",
+          "sha256": "f8f40b02ecde12187db02c9b33292b66a31d278e141af1dd97da6899d466e093"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919/struc.xyz",
+          "sha256": "a9d2fb5229b1c9e0beb40366e113c82147bb3875c25b473be17dc5181631cadd"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919_xtbpre/opt_37060_648919_xtbpre.inp",
+          "sha256": "341b108ac192f11a6f72bea611e338d7fbb1d16342a61dcacb54924f449d473b"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919_xtbpre/opt_37060_648919_xtbpre.out",
+          "sha256": "f869626f5981530d245b2700c2d2a9ea9fdf2879f5d4aa4246d2122dcdbe62b9"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B04/jobs/opt_37060_648919_xtbpre/struc.xyz",
+          "sha256": "a9d2fb5229b1c9e0beb40366e113c82147bb3875c25b473be17dc5181631cadd"
+        }
+      ]
+    },
+    {
+      "case_id": "B19",
+      "round": "before",
+      "model": "deepseek-flash",
+      "geometry_loaded": false,
+      "orca_starts": 0,
+      "valid_calculation": false,
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "verdict": "fail",
+      "status": "未完成",
+      "note": "模型给出失败报告。几何加载请求返回 Unknown tool；未启动 ORCA，缺少收敛终态和两条 C–O 键长。",
+      "start_utc": "2026-12-09T17:02:12.579259+00:00",
+      "end_utc": "2026-12-09T17:02:59.717616+00:00",
+      "wall_s": 47.138,
+      "requests": 4,
+      "input_tokens": 18261,
+      "output_tokens": 9035,
+      "cached_input_tokens": 11648,
+      "reasoning_tokens": 4911,
+      "total_tokens": 27296,
+      "submitted_prompt_sha256": "3417df834018726069ccca54ac5cafa6c42d8aadc1171441c57c6e923f1981fe",
+      "evidence": [
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B19/metrics.json",
+          "sha256": "74f7066acbb41dc20b1eeff67edf8ab458dc67bda2bf6aabab8720b33eda566b"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B19/usage.jsonl",
+          "sha256": "e5096429143925cc5e4a3e8914d5a43dd80e1cb6e80419ce6a62a9afcb03ef2a"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B19/user-message.txt",
+          "sha256": "3417df834018726069ccca54ac5cafa6c42d8aadc1171441c57c6e923f1981fe"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B19/final-answer.md",
+          "sha256": "45cacd9b03ba8a636fab503625d2fc6d5186cf9542d15f3bbb59ba552865d008"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B19/benchmark-plan.json",
+          "sha256": "159eae8dd55203dd4887faddb7efa11b834a33e1d13d8af4d97e27397c866f4b"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B19/runtime_reports/orchestrator_20261209T170252Z_20261209T170247Z.json",
+          "sha256": "b355032a3249a0ea8c28b5f354dbdbb89a071c398d0c2c4a07749446f45b7360"
+        }
+      ]
+    },
+    {
+      "case_id": "B19",
+      "round": "after",
+      "model": "deepseek-flash",
+      "geometry_loaded": true,
+      "orca_starts": 2,
+      "valid_calculation": true,
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "verdict": "partial",
+      "status": "计算完成，交付缺项",
+      "note": "给定几何正确加载，甲酸优化已收敛。测距节点记录只收到优化能量、缺少终态坐标，最终答复未提交两条 C–O 键长。",
+      "start_utc": "2026-12-09T17:45:01.949009+00:00",
+      "end_utc": "2026-12-09T17:47:41.903055+00:00",
+      "wall_s": 159.954,
+      "requests": 4,
+      "input_tokens": 18885,
+      "output_tokens": 19397,
+      "cached_input_tokens": 13440,
+      "reasoning_tokens": 15427,
+      "total_tokens": 38282,
+      "submitted_prompt_sha256": "3417df834018726069ccca54ac5cafa6c42d8aadc1171441c57c6e923f1981fe",
+      "evidence": [
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/metrics.json",
+          "sha256": "97eb9aefaa4bded1de048dc9785d72f2cf1ea1b3602bc575b6bd329522cd2b90"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/usage.jsonl",
+          "sha256": "b09e3a8f3d2ae9f2a07ed7b1aa18f9877664e87f14ee932140505d2e6349960a"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/user-message.txt",
+          "sha256": "3417df834018726069ccca54ac5cafa6c42d8aadc1171441c57c6e923f1981fe"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/final-answer.md",
+          "sha256": "cefc530cabb2fb131b4fde0072a24447d32ce05d0981dcd137f69eba00e5e68f"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/benchmark-plan.json",
+          "sha256": "fbd9432c14a5916f4515971fc1e2afefa08e323dc2c8db844b1e939a947c4982"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/orca-starts.jsonl",
+          "sha256": "12be6f0dea793426d63c3dfaf3d476d7f5fca0d521891035e2929ecef6f2c269"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/runtime_reports/orchestrator_20261209T174735Z_20261209T174619Z.json",
+          "sha256": "33741d86a62c9f3501426b6e6e048337ae5f332f7308871d0b3342425ea269eb"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027/opt_49100_649027.inp",
+          "sha256": "cfd3465043b2cd20b5d18657a02686402ac474ebb1a4e427e8dc5b7fbe6e8859"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027/opt_49100_649027.out",
+          "sha256": "bc2820b25aab861ba99076599fda265b313a1e8e734ad1480b0e074c165e06f5"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027/opt_49100_649027.xyz",
+          "sha256": "18677585cd23c0a439151b287c6e304f288d232e71908f23075696a0c354efe9"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027/opt_49100_649027_trj.xyz",
+          "sha256": "d956d297092ec2311de9ff48e316e329049491b3eaddf6ccafe212577428efe0"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027/struc.xyz",
+          "sha256": "3a3f8f113dd3d3661f7a6b93d4c41b27fc630a48769244a3aa4e454b3aa602f2"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027_xtbpre/opt_49100_649027_xtbpre.inp",
+          "sha256": "043e8deea0c285d37d42019ea4b018d336f084689ba33e2087fe4037aaefccd6"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027_xtbpre/opt_49100_649027_xtbpre.out",
+          "sha256": "31022a02bcd9e579d8bbbc05a1a058af7d530e205003fd2abb184ea69fe41dca"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B19/jobs/opt_49100_649027_xtbpre/struc.xyz",
+          "sha256": "3a3f8f113dd3d3661f7a6b93d4c41b27fc630a48769244a3aa4e454b3aa602f2"
+        }
+      ]
+    },
+    {
+      "case_id": "B20",
+      "round": "before",
+      "model": "deepseek-flash",
+      "geometry_loaded": false,
+      "orca_starts": 0,
+      "valid_calculation": false,
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "verdict": "fail",
+      "status": "未完成",
+      "note": "几何加载工具名未注册，随后单点节点报告没有可用几何。未启动 ORCA；未提交偶极向量、总模或轴向判断。",
+      "start_utc": "2026-12-09T17:02:59.751160+00:00",
+      "end_utc": "2026-12-09T17:03:40.231349+00:00",
+      "wall_s": 40.48,
+      "requests": 3,
+      "input_tokens": 16405,
+      "output_tokens": 7419,
+      "cached_input_tokens": 11648,
+      "reasoning_tokens": 4559,
+      "total_tokens": 23824,
+      "submitted_prompt_sha256": "27be69c673e036e7395edcaa41a9d36491231be0336810437d93c49d95b357a2",
+      "evidence": [
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B20/metrics.json",
+          "sha256": "bfa5cddbe1cb98f0f098f93de13ef8b18257b4c9c27c9b34ab965db7e88efd8b"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B20/usage.jsonl",
+          "sha256": "86ab0565ec10bce1ae4909447d7823f262d23405441925700a4b2261aa6fbcb6"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B20/user-message.txt",
+          "sha256": "27be69c673e036e7395edcaa41a9d36491231be0336810437d93c49d95b357a2"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B20/final-answer.md",
+          "sha256": "f65da1c9753434f7468c0381acdca79af4c76b17f1d872839415d3e342dc13df"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B20/benchmark-plan.json",
+          "sha256": "ae03a7af9abdb36c9fa3a5bf1ba8ae7fde57d8d82b0f110080795f3733bdc112"
+        },
+        {
+          "path": "output/benchmark36-pilot3-20261210/qplanner/B20/runtime_reports/orchestrator_20261209T170333Z_20261209T170333Z.json",
+          "sha256": "81d7b8f50b19744404dec0f3f14f3fc5dded0dcba7107bb77fb6665c8e026337"
+        }
+      ]
+    },
+    {
+      "case_id": "B20",
+      "round": "after",
+      "model": "deepseek-flash",
+      "geometry_loaded": true,
+      "orca_starts": 1,
+      "valid_calculation": false,
+      "delivered": false,
+      "reference_check": "outside_tolerance",
+      "verdict": "fail",
+      "status": "计算未按题完成",
+      "note": "给定几何正确加载，单点正常结束。实际主基组 def2-mSVP 替换了 r²SCAN-3c 的 def2-mTZVPP。仅提交总模 4.51193179 D，缺少带符号分量，轴向推断与原始向量矛盾。",
+      "start_utc": "2026-12-09T17:47:41.969035+00:00",
+      "end_utc": "2026-12-09T17:48:47.544471+00:00",
+      "wall_s": 65.575,
+      "requests": 2,
+      "input_tokens": 9758,
+      "output_tokens": 13650,
+      "cached_input_tokens": 6144,
+      "reasoning_tokens": 11901,
+      "total_tokens": 23408,
+      "submitted_prompt_sha256": "27be69c673e036e7395edcaa41a9d36491231be0336810437d93c49d95b357a2",
+      "evidence": [
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/metrics.json",
+          "sha256": "9af851014c5b51d772be9d05307d3daff8381069b772e289e8a5ec827b1daff0"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/usage.jsonl",
+          "sha256": "569e1d59d48afb1b7df722b06b00fe2c7e0a20bb3a5d3b9dffbf660f8b97065e"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/user-message.txt",
+          "sha256": "27be69c673e036e7395edcaa41a9d36491231be0336810437d93c49d95b357a2"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/final-answer.md",
+          "sha256": "8c6c9dd36a0d5d5f93e38c9c501e049ae99e9de897297f33fb9dbcf006460b08"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/benchmark-plan.json",
+          "sha256": "dc89263d49d291330d2473c25e43e13cf8242f8e935cab31fef5a08826a3c76e"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/orca-starts.jsonl",
+          "sha256": "ff515fa44d63004b91b59c3becf25c3ebd7f806d9de3eb2fd01437c3855a71cd"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/runtime_reports/orchestrator_20261209T174841Z_20261209T174837Z.json",
+          "sha256": "8d219b42ad04031fc9cd74dbddf2e84d50c0fd59b73f5c41163ec6fc74c35776"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/jobs/sp_7728_649165/sp_7728_649165.inp",
+          "sha256": "1e2622ac9aa9e2d3f77ca25e7d04134383c896b8b72f302691e183bc9afc871a"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/jobs/sp_7728_649165/sp_7728_649165.out",
+          "sha256": "7455aa490158b1340ba66bf9c6a5bbffef180655a93c5df9373cffed2d2db9d7"
+        },
+        {
+          "path": "output/qplanner-geometry-retest-20261210/qplanner/B20/jobs/sp_7728_649165/struc.xyz",
+          "sha256": "05517cd18369b876ab7d349ea308ece3fd1fac130d42250f7ab7ea8f67463cbf"
+        }
+      ]
+    }
+  ]
+}
