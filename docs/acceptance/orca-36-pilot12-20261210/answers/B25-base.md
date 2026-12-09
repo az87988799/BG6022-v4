@@ -1,0 +1,5 @@
+气相 ¹H³⁵Cl 在 r²SCAN-3c 水平优化后的键长为 **1.27881 Å**。唯一内部伸缩模的未缩放谐波波数为 **2998.70 cm⁻¹**，摩尔零点能为 **17.93618 kJ/mol**。ORCA 6.1.1 在一次单核作业中完成了优化和谐频计算，优化已收敛，频率缩放因子为 1.000000。原始出处见 [优化收敛](/task/evidence/01_opt_freq/B25_HCl.out:1740)、[优化坐标](/task/evidence/01_opt_freq/B25_HCl.out:1771)、[谐频](/task/evidence/01_opt_freq/B25_HCl.out:2506)和[零点能](/task/evidence/01_opt_freq/B25_HCl.out:2590)。
+
+ORCA 输出的零点能为 \(0.00683153\,E_\mathrm{h}\)。用原始 Hessian 文件中保留更多位数的波数 \(2998.6960949\ \mathrm{cm^{-1}}\) 复算，得到 \(E_{\mathrm{ZPE,m}}=\tfrac12 N_\mathrm{A}hc\tilde\nu=17.93619\ \mathrm{kJ/mol}\)，与 ORCA 输出换算值一致。实际输入指定了 ¹H 为 1.00782503223 u、³⁵Cl 为 34.96885268 u，Hessian 文件也记录了这两项质量。 [原始波数](/task/evidence/01_opt_freq/B25_HCl.hess:40) · [质量记录](/task/evidence/01_opt_freq/B25_HCl.hess:62) · [复算记录](/task/evidence/01_opt_freq/zpe_check.json)
+
+作业文件见 [实际输入](/task/evidence/01_opt_freq/B25_HCl.inp)、[完整原始输出](/task/evidence/01_opt_freq/B25_HCl.out)、[优化结构](/task/evidence/01_opt_freq/B25_HCl.xyz)和[作业记录](/task/evidence/01_opt_freq/job.json)。
