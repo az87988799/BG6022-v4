@@ -1,0 +1,109 @@
+diff --git a/build_graph_from_plan.py b/build_graph_from_plan.py
+index b5fb842ae93313b69dbc12ea8060d71be744c931..d30d25113a3a0e8c5397cd0f30951ae52f9da5fa 100644
+--- a/build_graph_from_plan.py
++++ b/build_graph_from_plan.py
+@@ -293,11 +293,11 @@ def build_state(
+     return st  # type: ignore[return-value]
+ 
+ 
+-_ARTIFACT_IN_EXPR = re.compile(r"\$\(artifacts\.([^()]+)\)")
++_ARTIFACT_REF = re.compile(r"\$\(artifacts\.([^()]+)\)")
+ 
+ 
+ def _numeric_artifact(artifacts: dict, key: str) -> float:
+-    if key not in artifacts:
++    if artifacts.get(key) is None:
+         raise KeyError(f"Missing calculation artifact {key!r}")
+     value = artifacts[key]
+     if isinstance(value, bool):
+@@ -775,9 +775,20 @@ def build_graph_from_plan(
+                     if isinstance(result, dict):
+                         updates.update(_stash_artifacts(node_id, spec, result, state))
+                 elif kind == "llm":
+-                    task = spec.get("task") or spec.get("pattern") or "llm_task"
+-                    prompt = spec.get("prompt") or task
+-                    needs_artifacts = spec.get("needs_artifacts") or []
++                    arguments = spec.get("args") or {}
++                    task = spec.get("task") or spec.get("pattern") or arguments.get("task") or "llm_task"
++                    prompt = spec.get("prompt") or arguments.get("prompt") or task
++                    needs_artifacts = list(spec.get("needs_artifacts") or [])
++                    # The plan may bind an input inside args rather than repeat it
++                    # in needs_artifacts. Select exactly the referenced evidence.
++                    for match in _ARTIFACT_REF.finditer(json.dumps(arguments, ensure_ascii=False)):
++                        if match[1] not in needs_artifacts:
++                            needs_artifacts.append(match[1])
++                    if not needs_artifacts:
++                        for parent in spec.get("needs", []):
++                            outputs = nodes_by_id.get(parent, {}).get("product")
++                            if isinstance(outputs, dict):
++                                needs_artifacts.extend(k for k in outputs if k not in needs_artifacts)
+ 
+                     if openai_client is None:
+                         out = {"status": "error", "error": "no openai_client provided for llm node"}
+@@ -973,7 +984,7 @@ def build_graph_from_plan(
+                         if not isinstance(inputs, dict):
+                             raise ValueError("inputs must be a dict")
+                         for sym, path in inputs.items():
+-                            wrapped = _ARTIFACT_IN_EXPR.fullmatch(path) if isinstance(path, str) else None
++                            wrapped = _ARTIFACT_REF.fullmatch(path) if isinstance(path, str) else None
+                             if wrapped:
+                                 v = _numeric_artifact(artifacts_state, wrapped[1])
+                             else:
+@@ -995,7 +1006,7 @@ def build_graph_from_plan(
+                                 raise KeyError(f"Geometry {geometry_id!r} is not available")
+                         # Only validated float literals can enter the arithmetic parser.
+                         # Parentheses preserve the sign of a referenced base or exponent.
+-                        numeric_expr = _ARTIFACT_IN_EXPR.sub(
++                        numeric_expr = _ARTIFACT_REF.sub(
+                             lambda match: f"({_numeric_artifact(artifacts_state, match[1])!r})", expr
+                         )
+                         fn = compile_expr(numeric_expr, xyz)
+diff --git a/prompts.py b/prompts.py
+index e6ace99716371ec5b9b75d17caea818b0790b960..cece5b9355cbd33539cf27225a050eb7cad79515 100644
+--- a/prompts.py
++++ b/prompts.py
+@@ -195,6 +195,9 @@ Explicit product mode (required when downstream nodes reference artifacts by nam
+ - Every key in artifacts_to_save MUST be produced by at least one node via node.product.
+ - For tool nodes: declare product {"K": "result_field"} and K is stored from result["result_field"].
+ - Use explicit product when calc_expr or llm nodes reference artifact keys by name (e.g. pKa formula).
++- A kind:"llm" extraction node names the requested operation in prompt and
++  selects the upstream product keys with needs_artifacts. Its product maps
++  each requested output to a field of the returned values object.
+ - Node args may reference artifacts with $(artifacts.K) or $(node_id.artifacts.K) (use whichever is more natural).
+ 
+ Geometry rules
+diff --git a/test_result_delivery.py b/test_result_delivery.py
+index f1a0ad40d2228f1fadd3393bfc9106ab7e28f629..943949cb8d6616b52e838c8b83d391074c6ee65c 100644
+--- a/test_result_delivery.py
++++ b/test_result_delivery.py
+@@ -1,4 +1,5 @@
+ import unittest
++import json
+ from types import SimpleNamespace
+ from unittest.mock import Mock, patch
+ 
+@@ -96,3 +97,24 @@ class ScientificDeliveryTests(unittest.IsolatedAsyncioTestCase):
+                     self.assertEqual(result["artifacts"]["sq"], 36)
+                 else:
+                     self.assertNotIn("sq", result["artifacts"])
++
++    async def test_extractor_receives_nested_request_and_only_the_bound_evidence(self):
++        rows = [{"mode":2,"freq_cm1":123.45}]
++        extract = {"id":"pick","kind":"llm","product":{"nu":"nu"},
++                   "args":{"prompt":"Read the printed mode", "input_artifact":"$(artifacts.frequency.table)"}}
++        plan = {"nodes":[extract,{"id":"half","kind":"calc_expr","needs":["pick"],
++                                  "expr":"$(artifacts.nu) / 2","product":{"out":"value"}}]}
++        reply = {"status":"ok","values":{"nu":123.45}}
++        caller = Mock(return_value=SimpleNamespace(choices=[SimpleNamespace(
++            message=SimpleNamespace(content=json.dumps(reply)))]))
++        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=caller)))
++        graph = build_graph_from_plan(plan, run_tool_node=Mock(), openai_client=client)
++        state = build_state(plan, None)
++        state["artifacts"] = {"frequency.table":rows, "unrelated":"hidden-marker"}
++        with patch("build_graph_from_plan.report_runtime_and_persist", return_value=({}, None, None)):
++            result = await graph.ainvoke(state)
++        content = caller.call_args.kwargs["messages"][1]["content"]
++        self.assertIn("Read the printed mode", content)
++        self.assertIn("123.45", content)
++        self.assertNotIn("hidden-marker", content)
++        self.assertAlmostEqual(result["artifacts"]["out"], 61.725)

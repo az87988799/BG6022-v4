@@ -1,0 +1,1011 @@
+diff --git a/.gitignore b/.gitignore
+index b461db83e2729fa70b619a455aa55915bc34a4db..d329aeb8a65d40d8226d3c40d2834708b45e6d85 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -12,6 +12,10 @@
+ !/test_file_geometry.py
+ !/test_property_evidence.py
+ !/test_result_delivery.py
++!/electronic_properties.py
++!/isotope_masses.py
++!/test_electronic_evidence.py
++!/test_calculation_conditions.py
+ !/method_keywords.py
+ !/geometry_helpers.py
+ !/openai_tools_geom.json
+diff --git a/client_helpers.py b/client_helpers.py
+index 7a544a3f7bc47ea288c5845fa74fe85fde94b37a..1eba4f1419fa55d7e06cb9b250629996ee5007e4 100644
+--- a/client_helpers.py
++++ b/client_helpers.py
+@@ -3572,6 +3572,14 @@ async def execute_tool_from_node_spec(*, state: Dict[str, Any], node_spec: Dict[
+     args = state_get_tool_args(state, tool_name, overrides)
+     if isinstance(args, dict) and args.get("status") == "error" and args.get("tool_name") == tool_name:
+         return {"status": "error", "tool": tool_name, "error": args.get("error"), "args": overrides}
++    # A node or a specific geometry (e.g. the product of a proton edit) can
++    # specify its own state. A plain XYZ has neither charge nor multiplicity.
++    if tool_name in NEEDS_GEOM_SINGLE:
++        for key in ("charge", "multiplicity"):
++            if plan_settings.get(key) is not None:
++                args.setdefault(key, plan_settings[key])
++    if tool_name in {"run_opt_job", "run_freq_job", "run_spectrum_job"} and plan_settings.get("isotope_mass_numbers"):
++        args.setdefault("isotope_mass_numbers", plan_settings["isotope_mass_numbers"])
+ 
+     # MCP tools: session must be on state
+     session = state.get("session") if isinstance(state, dict) else getattr(state, "session", None)
+diff --git a/electronic_properties.py b/electronic_properties.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9d878bee586b5568862da278dd5f4a2104e73184
+--- /dev/null
++++ b/electronic_properties.py
+@@ -0,0 +1,96 @@
++"""Read electronic properties from the corresponding native ORCA output tables."""
++
++import re
++
++import numpy as np
++
++from geometry_helpers import parse_xyz_flexible
++from server_helpers import extract_final_geometry_from_out
++
++
++def extract_frontier_properties(output_text: str) -> dict:
++    sections = re.split(r"(?im)^[ \t]*ORBITAL ENERGIES[ \t]*\r?$", output_text)
++    if len(sections) < 2:
++        return {}
++    section = sections[-1]
++    header = re.search(r"(?im)^[ \t]*NO\s+OCC\s+E\(Eh\)\s+E\(eV\)[ \t]*\r?$", section)
++    if not header:
++        return {}
++    occupied, virtual = [], []
++    for line in section[header.end():].strip().splitlines():
++        fields = line.split()
++        if len(fields) != 4 or not fields[0].isdigit():
++            break
++        try:
++            occupation, energy_eh, energy_ev = map(float, fields[1:])
++        except ValueError:
++            return {}
++        if not np.isfinite([occupation, energy_eh, energy_ev]).all():
++            return {}
++        orbital = dict(index=int(fields[0]), occupation=occupation, energy_eh=energy_eh, energy_ev=energy_ev)
++        (occupied if occupation > 0 else virtual).append(orbital)
++    if not occupied or not virtual:
++        return {}
++    homo = max(occupied, key=lambda row: (row["energy_eh"], row["index"]))
++    lumo = min(virtual, key=lambda row: (row["energy_eh"], row["index"]))
++    result = {"homo_lumo_gap_ev": round(lumo["energy_ev"] - homo["energy_ev"], 6)}
++    # Preserve the existing first-spin gap for unrestricted jobs. An orbital
++    # pair from only one spin channel cannot establish the overall frontiers.
++    if "SPIN" not in section[:header.start()].upper() and all(row["occupation"] == 2 for row in occupied):
++        result["frontier_orbitals"] = {
++            "homo": homo, "lumo": lumo,
++            "source": "ORBITAL ENERGIES: printed NO (zero based), OCC, E(Eh), E(eV).",
++        }
++    return result
++
++
++def extract_static_polarizability(output_text: str) -> dict:
++    blocks = re.split(r"(?im)^[ \t]*STATIC POLARIZABILITY TENSOR \(Dipole/Dipole\)[ \t]*\r?$", output_text)
++    if len(blocks) < 2:
++        return {}
++    marker = re.search(r"(?im)^\s*The raw cartesian tensor \(atomic units\):[ \t]*\r?$", blocks[-1])
++    if not marker:
++        return {}
++    rows = blocks[-1][marker.end():].strip().splitlines()[:3]
++    try:
++        tensor = np.array([list(map(float, row.split())) for row in rows])
++    except ValueError:
++        return {}
++    if tensor.shape != (3, 3) or not np.all(np.isfinite(tensor)):
++        return {}
++    result = {
++        "polarizability_tensor_au": tensor.tolist(),
++        "polarizability_source": "STATIC POLARIZABILITY TENSOR (Dipole/Dipole), raw Cartesian tensor in atomic units.",
++    }
++    # Use the coordinates in the output so this projection and the response
++    # matrix refer to the same Cartesian frame even for a rotated molecule.
++    xyz = extract_final_geometry_from_out(output_text)
++    if not xyz:
++        return result
++    try:
++        _, coordinates = parse_xyz_flexible(xyz)
++    except ValueError:
++        return result
++    points = np.asarray(coordinates, dtype=float)
++    if len(points) < 3 or not np.all(np.isfinite(points)):
++        return result
++    centered = points - points.mean(axis=0)
++    _, spreads, axes = np.linalg.svd(centered, full_matrices=False)
++    if spreads[1] <= max(1e-8, spreads[0] * 1e-8):
++        return result  # A point or line has no unique molecular plane.
++    normal = axes[2]
++    deviation = float(np.abs(centered @ normal).max())
++    if deviation > 0.01:
++        return result  # Retain the Cartesian response for nonplanar structures.
++    plane = axes[:2]
++    symmetric_tensor = (tensor + tensor.T) / 2
++    in_plane_values, in_plane_vectors = np.linalg.eigh(plane @ symmetric_tensor @ plane.T)
++    result["polarizability_plane"] = {
++        "method": "Least-squares plane of all printed Cartesian nuclei; smallest singular-vector direction is normal. Diagonalize the tensor restricted to its plane.",
++        "normal_xyz": normal.tolist(),
++        "normal_component_au": float(normal @ symmetric_tensor @ normal),
++        "in_plane_components_au": in_plane_values.tolist(),
++        "in_plane_axes_xyz": (in_plane_vectors.T @ plane).tolist(),
++        "max_deviation_angstrom": deviation,
++    }
++    return result
+diff --git a/isotope_masses.py b/isotope_masses.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ec29c2450659c2485654503a1195d4debc3aa58
+--- /dev/null
++++ b/isotope_masses.py
+@@ -0,0 +1,71 @@
++"""Translate isotope labels to native ORCA masses and check the frequency Hessian."""
++from math import isclose, isfinite
++from pathlib import Path
++
++
++def apply_isotope_masses(structure, mass_numbers):
++    if not mass_numbers:
++        return []
++    from rdkit.Chem import GetPeriodicTable
++
++    atoms = structure.atoms
++    symbols = [str(atom.element) for atom in atoms]
++    element_rules, site_rules = {}, {}
++    for selector, mass_number in mass_numbers.items():
++        if type(mass_number) is not int or mass_number < 1 or mass_number > 65535:
++            raise ValueError(f"Invalid isotope mass number for {selector!r}: {mass_number!r}")
++        if selector in symbols:
++            element_rules[selector] = mass_number
++        elif selector.isascii() and selector.isdecimal() and 1 <= int(selector) <= len(atoms):
++            index = int(selector)
++            if index in site_rules:
++                raise ValueError(f"Repeated isotope selector for atom {index}")
++            site_rules[index] = mass_number
++        else:
++            raise ValueError(f"Isotope selector {selector!r} must identify an element or 1-based atom in the geometry")
++
++    table = GetPeriodicTable()
++    requested = []
++    for index, (atom, symbol) in enumerate(zip(atoms, symbols), 1):
++        number = site_rules.get(index, element_rules.get(symbol))
++        if number is None:
++            continue
++        mass = table.GetMassForIsotope(symbol, number)
++        if mass <= 0:
++            raise ValueError(f"No tabulated nuclidic mass for {number}{symbol} (atom {index})")
++        # OPI's Atom.mass formatter writes six significant figures. Retain the
++        # tabulated precision in the same inline ORCA coordinate directive.
++        atom.append_str = f"M={mass:.12g}"
++        requested.append(dict(atom_index=index, element=symbol, mass_number=number, requested_mass_u=mass))
++    return requested
++
++
++def verified_isotope_masses(hessian: Path, symbols, requested):
++    evidence = {"verified": False, "source": str(hessian), "atoms": [dict(row) for row in requested]}
++    try:
++        with hessian.open(encoding="utf-8", errors="replace") as stream:
++            if not any(line.strip() == "$atoms" for line in stream):
++                raise ValueError("No $atoms mass table")
++            if int(next(stream)) != len(symbols):
++                raise ValueError("Hessian atom count differs from the frequency input")
++            masses = []
++            for symbol in symbols:
++                fields = next(stream).split()
++                if len(fields) != 5 or fields[0].casefold() != symbol.casefold():
++                    raise ValueError("Hessian atom order differs from the frequency input")
++                mass = float(fields[1])
++                if not isfinite(mass) or mass <= 0:
++                    raise ValueError("Invalid atomic mass in Hessian")
++                masses.append(mass)
++        for row in evidence["atoms"]:
++            row["observed_mass_u"] = masses[row["atom_index"] - 1]
++        # The native $atoms mass column is rounded to five decimal places.
++        evidence["verified"] = all(
++            isclose(row["requested_mass_u"], row["observed_mass_u"], rel_tol=0, abs_tol=5.1e-6)
++            for row in evidence["atoms"]
++        )
++        if not evidence["verified"]:
++            evidence["error"] = "Applied Hessian masses differ from the requested nuclides"
++    except (OSError, StopIteration, ValueError) as exc:
++        evidence["error"] = f"Cannot verify isotope masses in native Hessian: {exc}"
++    return evidence
+diff --git a/openai_tools_geom.json b/openai_tools_geom.json
+index 07413509db622299ae2b993a001909f8ab94b999..ba4d5faa965edc8155188a1f437a610f8b8d8e68 100644
+--- a/openai_tools_geom.json
++++ b/openai_tools_geom.json
+@@ -121,6 +121,9 @@
+                     "input_geom_id": { "type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from." },
+                     "method": {"type": "string", "default": "B3LYP"},
+                     "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
++                    "isotope_mass_numbers": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}, "description": "Isotopes for the selected geometry, keyed by element or one-based atom index. Use the same assignments in a subsequent frequency job."},
++                    "charge": {"type": "integer"},
++                    "multiplicity": {"type": "integer", "minimum": 1},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "opt_max_iter": {"type": "integer", "default": 100},
+@@ -167,11 +170,13 @@
+         "type": "function",
+         "function": {
+             "name": "run_sp_energy",
+-            "description": "Run a single-point DFT job. Returns energy_eh, dipole_moment_debye, signed dipole_vector_debye [x,y,z], dipole_source, output_file and homo_lumo_gap_ev when available. Add extra properties via the 'properties' list: 'nbo' (NBO/NPA analysis → nbo_section), 'tddft' (TD-DFT excited states → excited_states). These map directly to ORCA input blocks in a single job.",
++            "description": "Run a fixed-geometry single point. Returns energy_eh, dipole_moment_debye, signed dipole_vector_debye, output_file and, when available, frontier_orbitals (homo and lumo indices, occupations and energies) and homo_lumo_gap_ev. Request polarizability for the static Cartesian tensor in atomic units and its molecular-plane components where defined.",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+                     "input_geom_id": { "type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from." },
++                    "charge": {"type": "integer", "description": "Electronic charge of this job when overriding the input species or plan."},
++                    "multiplicity": {"type": "integer", "minimum": 1, "description": "Spin multiplicity of this job when overriding the input species or plan."},
+                     "method": {"type": "string", "default": "B3LYP"},
+                     "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
+                     "use_ri": {"type": "boolean", "default": true},
+@@ -179,8 +184,8 @@
+                     "wall_timeout_seconds": {"type": "integer", "default": 600},
+                     "properties": {
+                         "type": "array",
+-                        "items": {"type": "string", "enum": ["dipole", "homo_lumo_gap", "nbo", "tddft"]},
+-                        "description": "Extra properties to compute in the same ORCA run. 'nbo' adds NBO keyword; 'tddft' adds %tddft block. 'dipole' and 'homo_lumo_gap' are always returned and need not be listed."
++                        "items": {"type": "string", "enum": ["dipole", "homo_lumo_gap", "polarizability", "nbo", "tddft"]},
++                        "description": "Extra quantities in this ORCA run. polarizability requests the static dipole response; nbo and tddft request NBO and excited-state analyses. Dipole and frontier orbitals are reported from the ordinary single point when available."
+                     },
+                     "n_tddft_states": {"type": "integer", "default": 5, "description": "Number of TD-DFT roots (only used when 'tddft' is in properties)."}
+                 },
+@@ -190,13 +195,16 @@
+         "type": "function",
+         "function": {
+             "name": "run_freq_job",
+-            "description": "Run an ORCA frequency calculation. Returns electronic energy E, enthalpy H, and Gibbs free energy G (all in Eh). Also returns vibrations (modes with ORCA mode number, freq_cm1 and available displacements, frequency_scale_factor, imaginary_count, imaginary_criterion and source), ir_spectrum and output_file.",
++            "description": "Run a harmonic frequency calculation on the selected geometry. Returns E/H/G, vibrations with numbered modes, scaling and imaginary count, ir_spectrum and output_file. For specified isotopes, isotope_masses reports atom indices and requested/actual masses verified in the native Hessian.",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+                     "input_geom_id": { "type": "string", "description": "GeometryRegistry id to read xyz/charge/multiplicity from." },
++                    "charge": {"type": "integer", "description": "Electronic charge of this job when overriding the input species or plan."},
++                    "multiplicity": {"type": "integer", "minimum": 1, "description": "Spin multiplicity of this job when overriding the input species or plan."},
+                     "method": {"type": "string", "default": "B3LYP"},
+                     "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
++                    "isotope_mass_numbers": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}, "description": "Requested isotope mass numbers keyed by element symbol or one-based atom index. The native Hessian supplies the observed masses."},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "wall_timeout_seconds": {"type": "integer", "default": 3600}},
+@@ -217,8 +225,11 @@
+                         "default": "ir",
+                         "description": "ir = IR only; raman / ir_raman = IR + Raman (adds %elprop Polar 1, roughly 2x cost)."
+                     },
++                    "charge": {"type": "integer", "description": "Electronic charge of this job when overriding the input species or plan."},
++                    "multiplicity": {"type": "integer", "minimum": 1, "description": "Spin multiplicity of this job when overriding the input species or plan."},
+                     "method": {"type": "string", "default": "B3LYP"},
+                     "basis": {"type": "string", "description": "Omit for a composite method with a built-in basis. Other methods default to def2-SVP."},
++                    "isotope_mass_numbers": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}, "description": "Requested isotope mass numbers keyed by element symbol or one-based atom index. The native Hessian supplies the observed masses."},
+                     "use_ri": {"type": "boolean", "default": true},
+                     "scf_max_iter": {"type": "integer", "default": 150},
+                     "wall_timeout_seconds": {"type": "integer", "default": 3600}},
+diff --git a/prompts.py b/prompts.py
+index 3abcdd5a15dd30897f90d1cd9352cab98230ba85..fd2986e5ce975b0988ac8d67aefb27f4e56669fc 100644
+--- a/prompts.py
++++ b/prompts.py
+@@ -48,7 +48,13 @@ gap) from tool artifacts:
+      input values are correct.
+ 
+ TOOL NODES
+-- Always omit charge and multiplicity in tool input, do not guess the values.
++- Record the requested electronic state in settings. For calculations on different
++  species or spin states, give each affected job its own charge and multiplicity.
++  Use the charge and spin of the actual input species throughout the calculation.
++- For isotope-specific calculations, set isotope_mass_numbers in settings or on
++  the relevant optimization and frequency jobs. Map element symbols or one-based
++  atom index strings to mass numbers. Check the returned frequency isotope_masses
++  against the requested species.
+ - Tools are invoked by name with JSON args and return JSON with:
+   - status: "ok" | "warning" | "error"
+   - code: optional machine code (e.g., "SCF_NOT_CONVERGED", "IMAG_FREQ", "GEOM_INVALID", "RESOURCE_LIMIT", "PARSER_FAILED", ...)
+@@ -136,12 +142,21 @@ Output a single JSON object with these top-level keys:
+ 
+ Tool result field names (use EXACTLY these paths in product mappings):
+   run_sp_energy:             energy_eh, dipole_moment_debye, dipole_vector_debye
+-                             (signed [x,y,z]), dipole_frame, dipole_source, output_file
++                             (signed [x,y,z]), dipole_frame, dipole_source, output_file,
++                             frontier_orbitals (homo and lumo with index, occupation,
++                             energy_eh, energy_ev), homo_lumo_gap_ev for supported orbitals.
++                             For a static dipole polarizability, set properties to
++                             include "polarizability". Use polarizability_tensor_au
++                             and, for a planar geometry, polarizability_plane
++                             (normal_xyz, normal_component_au, in_plane_components_au,
++                             in_plane_axes_xyz, method). Include the requested fields in
++                             final_report; the tool already performs the plane projection.
+   run_opt_job:               energy_eh, opt_converged, final_geometry_xyz, geometry_source,
+                              output_file; route the converged coordinates via output_id
+   run_freq_job:              energy_eh, enthalpy_eh, gibbs_free_energy_eh, ir_spectrum,
+                              vibrations (modes, frequency_scale_factor, imaginary_count,
+-                             imaginary_criterion, source), output_file
++                             imaginary_criterion, source), isotope_masses when requested,
++                             output_file
+   run_spectrum_job:          energy_eh, enthalpy_eh, gibbs_free_energy_eh,
+                              vibrations, ir_spectrum, raman_spectrum (raman only when requested)
+   run_tddft_job:             energy_ground_state_eh,
+diff --git a/server_helpers.py b/server_helpers.py
+index 49a66235a88309cd07a6fac2522d5472e3360556..c2d82dd71cd125ec7054033be472fc3ff33fe855 100644
+--- a/server_helpers.py
++++ b/server_helpers.py
+@@ -24,6 +24,7 @@ import os
+ import re
+ import shutil
+ import traceback
++from uuid import uuid4
+ from pathlib import Path
+ from types import SimpleNamespace
+ from typing import List, Literal, Optional
+@@ -495,12 +496,7 @@ def _run_solvator_sync(
+     """Build an explicit-solvent cluster with SOLVATOR (water) using XTB+ALPB(WATER)."""
+     if geometry_xyz is None or not str(geometry_xyz).strip():
+         raise ValueError("geometry_xyz is empty")
+-    job_label = sanitize_label(job_label)
+-    jobs_root = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    jobs_root.mkdir(exist_ok=True)
+-    workdir = jobs_root / job_label
+-    shutil.rmtree(workdir, ignore_errors=True)
+-    workdir.mkdir(parents=True, exist_ok=True)
++    job_label, workdir = reserve_orca_job("solv", job_label)
+ 
+     atom_lines = [ln for ln in str(geometry_xyz).splitlines() if ln.strip()]
+     natoms = len(atom_lines)
+@@ -583,3 +579,18 @@ def sanitize_label(s: str) -> str:
+     s = re.sub(r"[^A-Za-z0-9_.-]+", "_", s)
+     s = re.sub(r"_+", "_", s).strip("_")
+     return s or "job"
++
++
++def reserve_orca_job(prefix: str, requested_label: Optional[str] = None) -> tuple[str, Path]:
++    """Claim a new directory atomically and keep the actual label for later inspection."""
++    root = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
++    root.mkdir(parents=True, exist_ok=True)
++    base = sanitize_label(requested_label or f"{prefix}_{uuid4().hex}").rstrip(".") or prefix
++    label = base
++    while True:
++        workdir = root / label
++        try:
++            workdir.mkdir()
++            return label, workdir
++        except FileExistsError:
++            label = f"{base}_{uuid4().hex}"
+diff --git a/server_with_product.py b/server_with_product.py
+index bc17329e95e7da9f3cc3d23619df07c368540f5e..930eadb8e8e60107fa158b09417a1b36cc8d5d8d 100644
+--- a/server_with_product.py
++++ b/server_with_product.py
+@@ -7,6 +7,7 @@ import re
+ from pathlib import Path
+ from typing import Literal, Optional, Dict, List
+ from method_keywords import method_basis_keywords
++from isotope_masses import apply_isotope_masses, verified_isotope_masses
+ 
+ # Redirect stdout → stderr during imports so that any library startup messages
+ # don't corrupt the MCP stdio channel (critical in local mode).
+@@ -38,13 +39,13 @@ from server_helpers import (
+     extract_total_energy,
+     extract_nbo_section,
+     extract_final_geometry_from_out,
+-    _ensure_clean_dir,
+     _xyz_with_header,
+     _set_charge_mult,
+     _build_calc,
+     _read_out_text,
+     _run_calc_with_timeout,
+     _run_solvator_sync,
++    reserve_orca_job,
+     sanitize_label,
+ )
+ 
+@@ -52,6 +53,7 @@ from geometry_helpers import (
+     parse_xyz_flexible,
+     structure_proton_edit,
+ )
++from electronic_properties import extract_frontier_properties, extract_static_polarizability
+ 
+ # Found 2026-08-10 (RCCS accuracy-benchmark run, the first time this project ever actually
+ # executed a wavefunction-correlated SP job): RIJCOSX auto-provides an aux basis for the SCF/DFT
+@@ -163,13 +165,6 @@ def extract_final_geometry_from_out(output_text: str) -> str:
+ # -----------------------------
+ # OPI helpers
+ # -----------------------------
+-def _ensure_clean_dir(d: Path, clean: bool = True):
+-    """Create workdir; optionally remove previous contents first."""
+-    if clean:
+-        shutil.rmtree(d, ignore_errors=True)
+-    d.mkdir(parents=True, exist_ok=True)
+-
+-
+ def _xyz_with_header(geometry_xyz_no_header: str) -> str:
+     geom_lines = [ln for ln in geometry_xyz_no_header.splitlines() if ln.strip()]
+     nat = len(geom_lines)
+@@ -219,7 +214,7 @@ def _build_calc(
+     raman: bool = False,
+ ) -> Calculator:
+     method, basis, composite = method_basis_keywords(method, basis)
+-    _ensure_clean_dir(workdir, clean=clean_workdir)
++    workdir.mkdir(parents=True, exist_ok=True)
+ 
+     xyz_path = workdir / "struc.xyz"
+     xyz_path.write_text(_xyz_with_header(geometry_xyz), encoding="utf-8")
+@@ -263,7 +258,7 @@ def _build_calc(
+ 
+     # Raman: requires polarizability derivatives via %elprop Polar 1
+     if raman:
+-        calc.input.add_arbitrary_string("%elprop\n  Polar 1\nend")
++        calc.input.add_arbitrary_string(_STATIC_RESPONSE_BLOCK)
+ 
+     # SCF control
+     calc.input.add_blocks(BlockScf(maxiter=scf_max_iter))
+@@ -484,49 +479,7 @@ def extract_mulliken_charges(output_text: str) -> List[Dict]:
+ 
+ 
+ def extract_homo_lumo_gap(output_text: str) -> Optional[float]:
+-    """Parse HOMO and LUMO orbital energies from ORCA output and return the gap in eV.
+-
+-    ORCA prints an ORBITAL ENERGIES block for all job types:
+-
+-        ORBITAL ENERGIES
+-        ----------------
+-          NO   OCC          E(Eh)            E(eV)
+-           0   2.0000      -20.5680...      -559.8...
+-           ...
+-           4   2.0000       -0.4444...       -12.09...   <- HOMO (last OCC>0)
+-           5   0.0000        0.1764...         4.80...   <- LUMO (first OCC==0)
+-
+-    Returns gap in eV, or None if block not found / fewer than 2 MOs parsed.
+-    """
+-    # Find the last ORBITAL ENERGIES block (TDDFT runs SCF first; take the last)
+-    lines = output_text.splitlines()
+-    block_start = None
+-    for i, line in enumerate(lines):
+-        if "ORBITAL ENERGIES" in line.upper():
+-            block_start = i
+-
+-    if block_start is None:
+-        return None
+-
+-    # Parse MO lines: index  occ  E(Eh)  E(eV)
+-    pat = re.compile(r'^\s*(\d+)\s+([\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*$')
+-    homo_ev = None
+-    lumo_ev = None
+-    for line in lines[block_start + 1: block_start + 500]:
+-        m = pat.match(line)
+-        if not m:
+-            continue
+-        occ = float(m.group(2))
+-        e_ev = float(m.group(4))
+-        if occ > 0.0:
+-            homo_ev = e_ev       # keep updating; last occupied = HOMO
+-        elif homo_ev is not None and lumo_ev is None:
+-            lumo_ev = e_ev       # first unoccupied after HOMO = LUMO
+-            break
+-
+-    if homo_ev is None or lumo_ev is None:
+-        return None
+-    return round(lumo_ev - homo_ev, 6)
++    return extract_frontier_properties(output_text).get("homo_lumo_gap_ev")
+ 
+ 
+ def extract_ir_spectrum(output_text: str) -> List[Dict]:
+@@ -742,6 +695,7 @@ async def run_solvator_cluster_thermo(
+         return json.dumps({"status": "error", "label": job_label, "error": "SOLVATOR helper returned non-dict."})
+ 
+     cluster_xyz_no_header = _get_cluster_xyz_from_solvator_result(solv_result) or ""
++    job_label = solv_result.get("label", job_label)
+ 
+     # Normalize: accept either XYZ-with-header or atom-lines-only.
+     lines = [ln.strip() for ln in cluster_xyz_no_header.splitlines() if ln.strip()]
+@@ -784,12 +738,9 @@ async def run_solvator_cluster_thermo(
+         return json.dumps(solv_result)
+ 
+     # 2) ORCA frequency job for thermochemistry
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    thermo_label = f"{job_label}_freq"
+-    thermo_workdir = jobs_dir / thermo_label
++    thermo_label, thermo_workdir = reserve_orca_job("freq", f"{job_label}_freq")
+ 
+     # Write cluster xyz (with header) into thermo workdir
+-    _ensure_clean_dir(thermo_workdir)
+     (thermo_workdir / "cluster.xyz").write_text(_xyz_with_header(cluster_xyz_no_header), encoding="utf-8")
+ 
+     # Build ORCA calc with FREQ task
+@@ -962,30 +913,26 @@ async def run_opt_job(
+     clean_workdir: bool = True,
+     debug: bool = False,
+     debug_tail_lines: int = 160,
++    isotope_mass_numbers: Optional[Dict[str, int]] = None,
+ ) -> str:
+     """Geometry optimization with optional debug bundle.
+ 
+     Debug tips:
+       - set debug=True to include inp/out tails, file listing, ORCA path
+-      - set clean_workdir=False to preserve an existing directory for post-mortem comparison
++      - every attempt reserves a new work directory, including when a label is reused
+     """
+     method_basis_keywords(method, basis)  # Validate before an optional pre-optimization.
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+-    if job_label is None:
+-        job_label = f"opt_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("opt", job_label)
+ 
+     # --- optional xTB pre-optimisation ---
+     # Run a cheap GFN2-xTB geometry optimisation first so B3LYP starts near the minimum.
+     # Only activated when xtb_preopt=True (e.g. via on_error patch_and_retry).
+     active_geometry = geometry_xyz
+     if xtb_preopt:
+-        xtb_label = job_label + "_xtbpre"
+-        xtb_workdir = jobs_dir / xtb_label
++        xtb_label, xtb_workdir = reserve_orca_job("xtb", job_label + "_xtbpre")
+         xtb_calc = _build_calc(
+             label=xtb_label,
+             workdir=xtb_workdir,
+@@ -1002,6 +949,7 @@ async def run_opt_job(
+             ncores=ncores,
+             clean_workdir=True,
+         )
++        apply_isotope_masses(xtb_calc.structure, isotope_mass_numbers)
+         try:
+             xtb_output = await _run_calc_with_timeout(xtb_calc, xtb_preopt_timeout)
+             xtb_out_text = _read_out_text(xtb_workdir, xtb_label)
+@@ -1031,6 +979,7 @@ async def run_opt_job(
+         ncores=ncores,
+         clean_workdir=clean_workdir,
+     )
++    apply_isotope_masses(calc.structure, isotope_mass_numbers)
+     if constraints:
+         calc.input.add_arbitrary_string(
+             _build_constrained_geom_block(opt_max_iter, constraints, geometry_xyz)
+@@ -1108,7 +1057,8 @@ async def run_opt_job(
+         "text": f"Status: {status.upper()}\nFinal energy: {energy if energy is not None else 'N/A'} Eh",
+     }
+     if final_xyz:
+-        resp.update(final_geometry_xyz=final_xyz, geometry_xyz=final_xyz, provenance={"geometry": "orca_opt"},
++        resp.update(final_geometry_xyz=final_xyz, geometry_xyz=final_xyz, charge=charge, multiplicity=multiplicity,
++                    provenance={"geometry": "orca_opt"},
+                     geometry_source="Final CARTESIAN COORDINATES (ANGSTROEM) following THE OPTIMIZATION HAS CONVERGED.")
+     else:
+         resp["last_geometry_xyz"] = extract_final_geometry_from_out(out_text)
+@@ -1139,11 +1089,7 @@ async def run_nbo_job(
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+-    if job_label is None:
+-        job_label = f"nbo_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("nbo", job_label)
+ 
+     calc = _build_calc(
+         label=job_label,
+@@ -1209,6 +1155,14 @@ async def run_nbo_job(
+     )
+ 
+ 
++_STATIC_RESPONSE_BLOCK = "%elprop\n  Polar 1\nend"
++_SP_PROPERTY_ALIASES = {
++    "energy_eh": "energy", "mulliken_charges": "mulliken", "dipole_moment_debye": "dipole",
++    "homo_lumo_gap_ev": "homo_lumo_gap", "static_polarizability": "polarizability",
++}
++_SP_PROPERTIES = {"energy", "dipole", "mulliken", "homo_lumo_gap", "frontier_orbitals", "polarizability", "nbo", "tddft"}
++
++
+ @mcp.tool()
+ async def run_sp_energy(
+     geometry_xyz: str,
+@@ -1229,6 +1183,10 @@ async def run_sp_energy(
+     properties: optional list of extra quantities to compute in the same ORCA run.
+       "dipole"       — total magnitude (Debye) and signed Cartesian vector (a.u. and Debye)
+       "homo_lumo_gap"— KS orbital gap (eV); always returned, no extra cost
++      "frontier_orbitals" — closed-shell HOMO and LUMO indices, occupations and energies (Eh, eV)
++      "mulliken"     — net atomic charges from the printed table
++      "polarizability" — explicitly request the static electric dipole tensor (a.u.);
++                         includes projected components and normal for planar structures
+       "nbo"          — NBO/NPA analysis; adds NBO keyword to ORCA input
+       "tddft"        — TD-DFT excited states; adds %tddft block (n_tddft_states roots)
+ 
+@@ -1239,13 +1197,13 @@ async def run_sp_energy(
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+-    props = set(properties or [])
++    props = {str(p).strip().lower() for p in (properties or [])}
++    props = {_SP_PROPERTY_ALIASES.get(p, p) for p in props}
++    unknown = props - _SP_PROPERTIES
++    if unknown:
++        raise ValueError(f"Unsupported single-point properties: {sorted(unknown)}; supported: {sorted(_SP_PROPERTIES)}")
+ 
+-    if job_label is None:
+-        job_label = f"sp_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("sp", job_label)
+ 
+     calc = _build_calc(
+         label=job_label,
+@@ -1263,6 +1221,8 @@ async def run_sp_energy(
+         ncores=ncores,
+     )
+ 
++    if "polarizability" in props:
++        calc.input.add_arbitrary_string(_STATIC_RESPONSE_BLOCK)
+     if "tddft" in props:
+         n_states = max(1, int(n_tddft_states))
+         calc.input.add_arbitrary_string(f"%tddft\n  nroots {n_states}\nend")
+@@ -1293,11 +1253,21 @@ async def run_sp_energy(
+         "output_file":        str(workdir / f"{job_label}.out"),
+         "energy_eh":          extract_total_energy(out_text),
+         "dipole_moment_debye": extract_dipole_moment(out_text),
+-        "homo_lumo_gap_ev":   extract_homo_lumo_gap(out_text),
++        "homo_lumo_gap_ev":   None,
+         "mulliken_charges":   extract_mulliken_charges(out_text),
+         "product":            "energy_eh",
+     }
+     result.update(extract_cartesian_dipole(out_text))
++    result.update(extract_frontier_properties(out_text))
++    if "frontier_orbitals" in props and "frontier_orbitals" not in result:
++        result.update(status="error", code="MISSING_FRONTIER_ORBITALS",
++                      error="No complete closed-shell frontier pair was available in the ORBITAL ENERGIES table.")
++    if "polarizability" in props:
++        response = extract_static_polarizability(out_text)
++        if not response:
++            result.update(status="error", code="MISSING_POLARIZABILITY",
++                          error="The requested static Cartesian polarizability tensor was absent or incomplete in the ORCA output.")
++        result.update(response)
+     if "nbo" in props:
+         result["nbo_section"] = extract_nbo_section(out_text)
+     if "tddft" in props:
+@@ -1319,16 +1289,13 @@ async def run_freq_job(
+     wall_timeout_seconds: int = 3600,
+     job_label: Optional[str] = None,
+     ncores: int = 1,
++    isotope_mass_numbers: Optional[Dict[str, int]] = None,
+ ) -> str:
+-    """Return numbered harmonic wavenumbers, imaginary count, IR spectrum, and E/H/G in Eh."""
++    """Harmonic frequencies. isotope_mass_numbers maps element names or 1-based atom indices to nuclide mass numbers."""
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+-    if job_label is None:
+-        job_label = f"freq_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("freq", job_label)
+ 
+     calc = _build_calc(
+         label=job_label,
+@@ -1345,6 +1312,7 @@ async def run_freq_job(
+         nbo=False,
+         ncores=ncores,
+     )
++    requested_masses = apply_isotope_masses(calc.structure, isotope_mass_numbers)
+ 
+     try:
+         output = await _run_calc_with_timeout(calc, wall_timeout_seconds)
+@@ -1383,7 +1351,19 @@ async def run_freq_job(
+     }
+     if imag_code:
+         ret["code"] = imag_code
+-    return json.dumps(ret)
++    return _frequency_response(ret, workdir, calc, requested_masses)
++
++
++def _frequency_response(result, workdir, calc, requested):
++    if requested:
++        symbols = [str(atom.element) for atom in calc.structure.atoms]
++        hessian = workdir / f"{result['label']}.hess"
++        evidence = verified_isotope_masses(hessian, symbols, requested)
++        if not evidence["verified"]:
++            result = {key: result[key] for key in ("label", "input_file", "output_file")}
++            result.update(status="error", code="ISOTOPE_MASS_UNVERIFIED", error=evidence["error"])
++        result["isotope_masses"] = evidence
++    return json.dumps(result)
+ 
+ 
+ @mcp.tool()
+@@ -1399,6 +1379,7 @@ async def run_spectrum_job(
+     wall_timeout_seconds: int = 3600,
+     job_label: Optional[str] = None,
+     ncores: int = 1,
++    isotope_mass_numbers: Optional[Dict[str, int]] = None,
+ ) -> str:
+     """Run an ORCA frequency calculation and return IR and/or Raman spectrum data.
+ 
+@@ -1416,11 +1397,7 @@ async def run_spectrum_job(
+ 
+     do_raman = spectrum_type in ("raman", "ir_raman")
+ 
+-    if job_label is None:
+-        job_label = f"spec_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("spec", job_label)
+ 
+     calc = _build_calc(
+         label=job_label,
+@@ -1438,6 +1415,7 @@ async def run_spectrum_job(
+         ncores=ncores,
+         raman=do_raman,
+     )
++    requested_masses = apply_isotope_masses(calc.structure, isotope_mass_numbers)
+ 
+     try:
+         output = await _run_calc_with_timeout(calc, wall_timeout_seconds)
+@@ -1488,7 +1466,7 @@ async def run_spectrum_job(
+     if do_raman:
+         result["raman_spectrum"] = extract_raman_spectrum(out_text)
+ 
+-    return json.dumps(result)
++    return _frequency_response(result, workdir, calc, requested_masses)
+ 
+ 
+ @mcp.tool()
+@@ -1521,11 +1499,7 @@ async def run_tddft_job(
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+-    if job_label is None:
+-        job_label = f"tddft_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("tddft", job_label)
+ 
+     calc = _build_calc(
+         label=job_label,
+@@ -1772,11 +1746,7 @@ async def run_scan_job(
+     if not isinstance(coords, list) or not coords:
+         return json.dumps({"status": "error", "error": "scan_coords must be a non-empty JSON array"})
+ 
+-    if job_label is None:
+-        job_label = f"scan_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir  = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("scan", job_label)
+ 
+     calc = _build_calc(
+         label=job_label,
+@@ -1894,11 +1864,7 @@ async def run_ts_opt_job(
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+-    if job_label is None:
+-        job_label = f"tsopt_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    jobs_dir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs"))
+-    workdir = jobs_dir / job_label
++    job_label, workdir = reserve_orca_job("tsopt", job_label)
+ 
+     calc = _build_calc(
+         label=job_label,
+@@ -2002,10 +1968,7 @@ async def run_casscf_job(
+     """
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+-    if job_label is None:
+-        job_label = f"casscf_{os.getpid()}_{int(asyncio.get_event_loop().time())}"
+-    job_label = sanitize_label(job_label)
+-    workdir = Path(os.environ.get("ORCA_JOBS_DIR", "jobs")) / job_label
++    job_label, workdir = reserve_orca_job("casscf", job_label)
+ 
+     # In ORCA 6, AVAS is a simple keyword: ! CASSCF basis AVAS(VALENCE-D)
+     # No %avas block, no avas_* keywords inside %casscf.
+diff --git a/skills.py b/skills.py
+index 03d11cd7799cf6e7c4b38de1538876615e8c01bf..1988ccbd4ce79e70fc65aacae104b3fe6fa37e34 100644
+--- a/skills.py
++++ b/skills.py
+@@ -80,7 +80,10 @@ Recommended levels of theory by task:
+   Thermochemistry (G/H) : run_freq_job at the same level as opt
+   Microsolvation cluster: r2scan-3c (good accuracy/cost ratio for freq on clusters)
+   NBO analysis          : B3LYP/def2-SVP with NBO keyword
+-  HOMO-LUMO gap (KS)    : run_sp_energy at PBE0/def2-TZVP; returns homo_lumo_gap_ev
++  Frontier orbitals (KS): run_sp_energy returns frontier_orbitals (indices,
++                         occupations and energies) and homo_lumo_gap_ev when available
++  Static polarizability : run_sp_energy(properties=["polarizability"]) returns
++                         polarizability_tensor_au and, for planar inputs, polarizability_plane
+   Dipole moment         : run_sp_energy (always returned, no extra cost)
+   NBO charges           : run_sp_energy(properties=["nbo"]) — adds NBO keyword in same job
+   HOMO-LUMO + UV-Vis    : run_sp_energy(properties=["tddft"]) or run_tddft_job standalone
+@@ -1034,6 +1037,7 @@ class TDDFTSkill(PlannerSkill):
+ run_sp_energy with properties (preferred — single ORCA job):
+   run_sp_energy reports energy_eh, dipole_moment_debye, signed dipole_vector_debye
+   in Cartesian [x,y,z] order, dipole_frame, dipole_source and homo_lumo_gap_ev when available.
++  Use frontier_orbitals for the two ORCA indices, occupations and individual energies.
+   Add properties=["tddft"] to also get excited_states in the same job.
+   Add properties=["nbo"]   to also get nbo_section in the same job.
+   Combine freely: properties=["tddft","nbo"] for all in one run.
+@@ -1062,7 +1066,8 @@ UV/Vis conventions:
+   wavelength_nm is the vertical absorption peak for each excited state.
+ 
+ Geometry requirement:
+-  Always run on an optimised geometry (use run_opt_job first).
++  Use supplied coordinates unchanged for a fixed-geometry calculation. Use
++  run_opt_job first when the requested result is defined at an optimized geometry.
+ 
+ Recommended levels of theory:
+   General UV/Vis:   B3LYP/def2-SVP    (fast, qualitatively correct for most organics)
+diff --git a/test_calculation_conditions.py b/test_calculation_conditions.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1d718d8066944ba32a0a1988e873331690c1e71
+--- /dev/null
++++ b/test_calculation_conditions.py
+@@ -0,0 +1,81 @@
++import json
++import os
++import tempfile
++import unittest
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import AsyncMock, patch
++
++from client_helpers import execute_tool_from_node_spec
++from isotope_masses import apply_isotope_masses, verified_isotope_masses
++from opi.input.structures.atom import Atom
++from server_helpers import reserve_orca_job
++from server_with_product import run_freq_job
++
++
++class CalculationConditionTests(unittest.IsolatedAsyncioTestCase):
++    async def test_node_geometry_and_plan_condition_precedence(self):
++        session = SimpleNamespace(call_tool=AsyncMock(return_value=SimpleNamespace(content=[])))
++        state = {"session": session, "geometries": {"a":"H 0 0 0"}, "geom_meta": {"a":{}}}
++        node = {"tool":"run_freq_job", "input_id":"a", "output_id":"a",
++                "_plan_settings":{"charge":-1, "multiplicity":1, "isotope_mass_numbers":{"H":2}}}
++        await execute_tool_from_node_spec(state=state, node_spec=node)
++        args = session.call_tool.call_args.args[1]
++        self.assertEqual((args["charge"], args["multiplicity"], args["isotope_mass_numbers"]), (-1, 1, {"H":2}))
++        state["geom_meta"]["a"].update(charge=1, multiplicity=2)
++        await execute_tool_from_node_spec(state=state, node_spec={**node, "tool":"run_sp_energy"})
++        args = session.call_tool.call_args.args[1]
++        self.assertEqual((args["charge"], args["multiplicity"]), (1,2))
++        self.assertNotIn("isotope_mass_numbers", args)
++        await execute_tool_from_node_spec(state=state, node_spec={**node, "args":{"charge":0, "multiplicity":1}})
++        args = session.call_tool.call_args.args[1]
++        self.assertEqual((args["charge"], args["multiplicity"]), (0,1))
++
++    def test_atomic_job_reservation_preserves_explicit_labels_and_previous_files(self):
++        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"ORCA_JOBS_DIR":tmp}):
++            first, directory = reserve_orca_job("sp", "water")
++            self.assertEqual(first,"water")
++            original = directory/"water.out"
++            original.write_text("original")
++            with ThreadPoolExecutor(max_workers=4) as pool:
++                others = list(pool.map(lambda _: reserve_orca_job("sp","water"), range(4)))
++            self.assertEqual(len({directory, *(path for _, path in others)}),5)
++            self.assertEqual(original.read_text(), "original")
++
++    def test_site_specific_isotope_and_unknown_nuclides(self):
++        atoms = [Atom(element="H", coordinates=(0,0,0)) for _ in range(2)]
++        structure = SimpleNamespace(atoms=atoms)
++        requested = apply_isotope_masses(structure, {"H":1, "2":2})
++        self.assertEqual([row["mass_number"] for row in requested], [1,2])
++        with self.assertRaises(ValueError):
++            apply_isotope_masses(structure, {"3":2})
++        with self.assertRaises(ValueError):
++            apply_isotope_masses(structure, {"H":50})
++
++    async def test_opi_input_and_mass_receipt_on_the_frequency_tool(self):
++        async def native_fixture(calc, timeout):
++            calc.write_input()
++            label, workdir = calc.basename, calc.working_dir
++            self.assertRegex((workdir/f"{label}.inp").read_text(), r"M=2\.0141")
++            (workdir/f"{label}.hess").write_text("$atoms\n2\nH 1.00783 0 0 0\nH 2.01410 0 0 1\n")
++            return SimpleNamespace(terminated_normally=lambda: True)
++        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"ORCA_JOBS_DIR":tmp}):
++            with patch("server_with_product.Calculator.check_version"), patch(
++                "server_with_product._run_calc_with_timeout", side_effect=native_fixture
++            ):
++                result = json.loads(await run_freq_job("H 0 0 0\nH 0 0 1", isotope_mass_numbers={"H":1,"2":2}))
++            self.assertEqual(result["status"], "ok", result)
++            evidence = result["isotope_masses"]
++            self.assertTrue(evidence["verified"])
++            self.assertEqual(evidence["atoms"][1]["observed_mass_u"],2.0141)
++            requested = evidence["atoms"]
++            hess = Path(evidence["source"])
++            hess.write_text("$atoms\n2\nH 1.008 0 0 0\nH 1.008 0 0 1\n")
++            self.assertFalse(verified_isotope_masses(hess, ["H","H"], requested)["verified"])
++            hess.unlink()
++            self.assertFalse(verified_isotope_masses(hess, ["H","H"], requested)["verified"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/test_electronic_evidence.py b/test_electronic_evidence.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..05f036d43381b0d1cd30e88fd9755a325a694106
+--- /dev/null
++++ b/test_electronic_evidence.py
+@@ -0,0 +1,83 @@
++import json
++import os
++from tempfile import TemporaryDirectory
++import unittest
++from unittest.mock import AsyncMock, Mock, patch
++
++import server_with_product as server
++from electronic_properties import extract_frontier_properties, extract_static_polarizability
++
++
++ORBITALS = """ORBITAL ENERGIES
++---------------
++  NO   OCC          E(Eh)            E(eV)
++   0   2.0000       -0.42000       -11.4288
++   1   2.0000       -0.35000        -9.5240
++   2   0.0000       -0.10000        -2.7211
++
++"""
++COORDINATES = """CARTESIAN COORDINATES (ANGSTROEM)
++---------------------------------
++O 0 0 0
++H 1 0 -1
++H 0 1 0
++
++"""
++RESPONSE = """STATIC POLARIZABILITY TENSOR (Dipole/Dipole)
++---------------------------------------------------
++The raw cartesian tensor (atomic units):
++ 5  0 -3
++ 0 10  0
++-3  0  5
++"""
++
++
++class ElectronicEvidenceTests(unittest.IsolatedAsyncioTestCase):
++    def test_orbital_pair_and_gap_are_from_one_table(self):
++        result = extract_frontier_properties(ORBITALS)
++        orbitals = result["frontier_orbitals"]
++        self.assertEqual(orbitals["homo"], dict(index=1, occupation=2, energy_eh=-0.35, energy_ev=-9.524))
++        self.assertEqual(orbitals["lumo"]["index"], 2)
++        self.assertEqual(result["homo_lumo_gap_ev"], 6.8029)
++        self.assertEqual(extract_frontier_properties(ORBITALS + "ORBITAL ENERGIES\n"), {})
++        spin_up = ORBITALS.replace("  NO ", "SPIN UP ORBITALS\n  NO ")
++        self.assertEqual(extract_frontier_properties(spin_up), {"homo_lumo_gap_ev": 6.8029})
++
++    def test_rotated_plane_projection(self):
++        result = extract_static_polarizability(COORDINATES + RESPONSE)
++        self.assertEqual(result["polarizability_tensor_au"][0], [5, 0, -3])
++        projected = result["polarizability_plane"]
++        self.assertAlmostEqual(projected["normal_component_au"], 2)
++        for actual, expected in zip(projected["in_plane_components_au"], [8, 10]):
++            self.assertAlmostEqual(actual, expected)
++        self.assertAlmostEqual(abs(projected["normal_xyz"][0]), 2**-0.5)
++        self.assertAlmostEqual(projected["max_deviation_angstrom"], 0)
++        self.assertNotIn("polarizability_plane", extract_static_polarizability(RESPONSE))
++        self.assertEqual(extract_static_polarizability(COORDINATES + RESPONSE.rsplit("-3  0  5", 1)[0]), {})
++        nonplanar = COORDINATES.replace("H 0 1 0", "H 0 1 0\nH 0 0 1") + RESPONSE
++        self.assertNotIn("polarizability_plane", extract_static_polarizability(nonplanar))
++
++    async def test_requested_property_reaches_input_and_normal_termination_requires_tensor(self):
++        build = Mock()
++        completed = Mock()
++        completed.terminated_normally.return_value = True
++        with TemporaryDirectory() as jobs, patch.dict(os.environ, {"ORCA_JOBS_DIR": jobs}), \
++             patch.object(server, "_build_calc", build), \
++             patch.object(server, "_run_calc_with_timeout", AsyncMock(return_value=completed)), \
++             patch.object(server, "_read_out_text", return_value=COORDINATES + RESPONSE + ORBITALS) as read:
++            params = dict(geometry_xyz="H 0 0 0", properties=["polarizability"], job_label="evidence")
++            result = json.loads(await server.run_sp_energy(**params))
++            build.return_value.input.add_arbitrary_string.assert_called_once_with("%elprop\n  Polar 1\nend")
++            self.assertEqual(result["status"], "ok")
++            self.assertIn("polarizability_plane", result)
++            self.assertIn("frontier_orbitals", result)
++            read.return_value = ORBITALS
++            self.assertEqual(json.loads(await server.run_sp_energy(**params))["code"], "MISSING_POLARIZABILITY")
++            params["properties"] = ["unrecognized_property"]
++            with self.assertRaisesRegex(ValueError, "unrecognized_property"):
++                await server.run_sp_energy(**params)
++            self.assertEqual(build.call_count, 2)
++
++
++if __name__ == "__main__":
++    unittest.main()

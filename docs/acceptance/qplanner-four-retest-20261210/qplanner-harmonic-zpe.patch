@@ -1,0 +1,170 @@
+diff --git a/openai_tools_geom.json b/openai_tools_geom.json
+index ba4d5faa965edc8155188a1f437a610f8b8d8e68..078c379b5bd140049d6c11bf27148751a44469f9 100644
+--- a/openai_tools_geom.json
++++ b/openai_tools_geom.json
+@@ -195,7 +195,7 @@
+         "type": "function",
+         "function": {
+             "name": "run_freq_job",
+-            "description": "Run a harmonic frequency calculation on the selected geometry. Returns E/H/G, vibrations with numbered modes, scaling and imaginary count, ir_spectrum and output_file. For specified isotopes, isotope_masses reports atom indices and requested/actual masses verified in the native Hessian.",
++            "description": "Run a harmonic frequency calculation on the selected geometry. Returns E/H/G, vibrations with numbered modes, scaling and imaginary count, ir_spectrum and output_file. For specified isotopes, isotope_masses reports atom indices and requested/actual masses verified in the native Hessian. For an unscaled complete stable spectrum, harmonic_zpe gives native_kj_mol, from_wavenumbers_kj_mol, consistent and, for a resolved diatomic, single_internal_mode (mode, freq_cm1).",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+@@ -214,7 +214,7 @@
+         "type": "function",
+         "function": {
+             "name": "run_spectrum_job",
+-            "description": "Run an ORCA frequency + vibrational spectrum calculation. Returns the same vibrations object, output_file and E/H/G as run_freq_job PLUS ir_spectrum (list of {mode, freq_cm1, intensity_km_mol}) and optionally raman_spectrum (list of {mode, freq_cm1, activity, depolarization}). Use on an already-optimised geometry.",
++            "description": "Run an ORCA frequency + vibrational spectrum calculation. Returns the same vibrations object, output_file and E/H/G as run_freq_job PLUS ir_spectrum (list of {mode, freq_cm1, intensity_km_mol}) and optionally raman_spectrum (list of {mode, freq_cm1, activity, depolarization}). Use on an already-optimised geometry. For an unscaled complete stable spectrum, harmonic_zpe gives native_kj_mol, from_wavenumbers_kj_mol, consistent and, for a resolved diatomic, single_internal_mode (mode, freq_cm1).",
+             "parameters": {
+                 "type": "object",
+                 "properties": {
+diff --git a/prompts.py b/prompts.py
+index cece5b9355cbd33539cf27225a050eb7cad79515..005b214632d53687172284fa6c8e35f802894c30 100644
+--- a/prompts.py
++++ b/prompts.py
+@@ -159,6 +159,11 @@ Tool result field names (use EXACTLY these paths in product mappings):
+   run_freq_job:              energy_eh, enthalpy_eh, gibbs_free_energy_eh, ir_spectrum,
+                              vibrations (modes, frequency_scale_factor, imaginary_count,
+                              imaginary_criterion, source), isotope_masses when requested,
++                             harmonic_zpe (native_kj_mol, from_wavenumbers_kj_mol,
++                             consistent, and single_internal_mode for a resolved
++                             diatomic stretch). For harmonic ZPE and its cross-check,
++                             directly publish this object: the native thermochemistry
++                             and independent half-hc-N_A frequency sum are both included.
+                              output_file
+   run_spectrum_job:          energy_eh, enthalpy_eh, gibbs_free_energy_eh,
+                              vibrations, ir_spectrum, raman_spectrum (raman only when requested)
+diff --git a/server_helpers.py b/server_helpers.py
+index c2d82dd71cd125ec7054033be472fc3ff33fe855..9736e3bf730a1f037b5925a298e9ab03af1f844d 100644
+--- a/server_helpers.py
++++ b/server_helpers.py
+@@ -231,6 +231,34 @@ def extract_vibrations(output_text: str, n_atoms: int) -> Optional[dict]:
+     return vibrations
+ 
+ 
++def extract_harmonic_zpe(output_text: str, vibrations: dict) -> dict:
++    """Compare native thermochemistry with the harmonic sum from the same frequency job."""
++    if not vibrations or not vibrations["complete"] or vibrations["imaginary_count"] != 0:
++        return {}
++    if vibrations["frequency_scale_factor"] != 1.0:
++        return {}
++    section = re.split(r"(?im)^\s*VIBRATIONAL FREQUENCIES\s*$", output_text)[-1]
++    native = re.search(rf"(?im)^\s*Zero point energy\s+\.\.\.\s+({_FLOAT_RE.pattern})\s+Eh\b", section)
++    if not native:
++        return {}
++    modes = vibrations["modes"]
++    # h (J s), c (cm/s), N_A (/mol); the harmonic one-half appears only here.
++    factor = 0.5 * 6.62607015e-34 * 29979245800 * 6.02214076e23 / 1000
++    from_modes = factor * math.fsum(mode["freq_cm1"] for mode in modes)
++    native_eh = float(native[1])
++    native_kj_mol = native_eh * 2625.499638
++    # ORCA prints wavenumbers to 0.01 cm^-1 and native ZPE to 0.00000001 Eh.
++    rounding = len(modes) * 0.005 * factor + 5e-9 * 2625.499638
++    evidence = {"native_eh":native_eh, "native_kj_mol":native_kj_mol,
++                "from_wavenumbers_kj_mol":from_modes, "half_hc_na_kj_mol_per_cm1":factor,
++                "source":"ORCA Zero point energy (Eh) and VIBRATIONAL FREQUENCIES (cm^-1), scale 1",
++                "rounding_bound_kj_mol":rounding, "consistent":abs(native_kj_mol - from_modes) <= rounding}
++    positive = [m for m in modes if m["freq_cm1"] > 0.0]
++    if len(modes) == 6 and len(positive) == 1:
++        evidence["single_internal_mode"] = {k:positive[0][k] for k in ("mode","freq_cm1")}
++    return evidence
++
++
+ def extract_cartesian_dipole(output_text: str) -> dict:
+     """Use the total Cartesian vector and scalar magnitudes from the same dipole block."""
+     sections = re.split(r"(?im)^\s*DIPOLE MOMENT\s*$", output_text)
+diff --git a/server_with_product.py b/server_with_product.py
+index 930eadb8e8e60107fa158b09417a1b36cc8d5d8d..bd0ffac8ccef9d0ddf5d2d8e9aeac6ce826cc18d 100644
+--- a/server_with_product.py
++++ b/server_with_product.py
+@@ -36,6 +36,7 @@ from server_helpers import (
+     converged_geometry,
+     extract_cartesian_dipole,
+     extract_vibrations,
++    extract_harmonic_zpe,
+     extract_total_energy,
+     extract_nbo_section,
+     extract_final_geometry_from_out,
+@@ -1291,7 +1292,7 @@ async def run_freq_job(
+     ncores: int = 1,
+     isotope_mass_numbers: Optional[Dict[str, int]] = None,
+ ) -> str:
+-    """Harmonic frequencies. isotope_mass_numbers maps element names or 1-based atom indices to nuclide mass numbers."""
++    """Harmonic frequencies with native and independently summed ZPE in harmonic_zpe. isotope_mass_numbers maps element names or 1-based atom indices to nuclide mass numbers."""
+     if not geometry_xyz.strip():
+         raise ValueError("geometry_xyz is empty")
+ 
+@@ -1351,10 +1352,13 @@ async def run_freq_job(
+     }
+     if imag_code:
+         ret["code"] = imag_code
+-    return _frequency_response(ret, workdir, calc, requested_masses)
++    return _frequency_response(ret, workdir, calc, requested_masses, out_text)
+ 
+ 
+-def _frequency_response(result, workdir, calc, requested):
++def _frequency_response(result, workdir, calc, requested, out_text):
++    zpe = extract_harmonic_zpe(out_text, result.get("vibrations"))
++    if zpe:
++        result["harmonic_zpe"] = zpe
+     if requested:
+         symbols = [str(atom.element) for atom in calc.structure.atoms]
+         hessian = workdir / f"{result['label']}.hess"
+@@ -1466,7 +1470,7 @@ async def run_spectrum_job(
+     if do_raman:
+         result["raman_spectrum"] = extract_raman_spectrum(out_text)
+ 
+-    return _frequency_response(result, workdir, calc, requested_masses)
++    return _frequency_response(result, workdir, calc, requested_masses, out_text)
+ 
+ 
+ @mcp.tool()
+diff --git a/skills.py b/skills.py
+index 1988ccbd4ce79e70fc65aacae104b3fe6fa37e34..fe77a65bf2935d68ae4387d3119a63b99a9f4213 100644
+--- a/skills.py
++++ b/skills.py
+@@ -604,6 +604,11 @@ run_freq_job returns (all in Hartree):
+   energy_eh              — FINAL SINGLE POINT ENERGY (E_elec)
+   enthalpy_eh            — Total Enthalpy  H = E + ZPE + thermal H
+   gibbs_free_energy_eh   — Final Gibbs free energy  G = H − TS  (T=298.15 K)
++  harmonic_zpe           — for an unscaled, complete real-mode spectrum, the
++    native ZPE and an independent sum of wavenumbers in kJ/mol, plus their
++    consistency check. Report both directly from the frequency job. For a
++    single resolved diatomic stretch, single_internal_mode supplies its number
++    and cm^-1 value. The returned half_hc_na_kj_mol_per_cm1 already includes 1/2.
+ 
+ Use the right quantity:
+   For ΔG, pKa, equilibrium K  → use gibbs_free_energy_eh
+diff --git a/test_property_evidence.py b/test_property_evidence.py
+index e16e7ee5784e3c4da4b552f0eac034146130c7ad..d82f9a22b90a280420ff29ec6eb9f0817f66ddb0 100644
+--- a/test_property_evidence.py
++++ b/test_property_evidence.py
+@@ -1,10 +1,25 @@
+ """Regression checks for ORCA output delivered to the workflow."""
+ import unittest
+ 
+-from server_helpers import converged_geometry, extract_cartesian_dipole, extract_vibrations
++from server_helpers import converged_geometry, extract_cartesian_dipole, extract_harmonic_zpe, extract_vibrations
+ 
+ 
+ class PropertyEvidenceTests(unittest.TestCase):
++    def test_harmonic_zpe_checks_native_value_and_applies_half_once(self):
++        waves = [0., 0., 0., 0., 0., 1000.]
++        vib = {"complete":True,"imaginary_count":0,"frequency_scale_factor":1.0,
++               "modes":[{"mode":i,"freq_cm1":v} for i,v in enumerate(waves)]}
++        header = "VIBRATIONAL FREQUENCIES\nZero point energy ... "
++        native = header + "0.00227817 Eh"
++        evidence = extract_harmonic_zpe(native, vib)
++        self.assertAlmostEqual(evidence["from_wavenumbers_kj_mol"], 5.98132828, places=6)
++        self.assertTrue(evidence["consistent"])
++        self.assertEqual(evidence["single_internal_mode"], {"mode":5,"freq_cm1":1000.})
++        self.assertFalse(extract_harmonic_zpe(header + "0.00113908 Eh", vib)["consistent"])
++        self.assertFalse(extract_harmonic_zpe(native, dict(vib, imaginary_count=1)))
++        self.assertFalse(extract_harmonic_zpe(native, dict(vib, frequency_scale_factor=0.97)))
++        self.assertFalse(extract_harmonic_zpe("VIBRATIONAL FREQUENCIES", vib))
++
+     def test_frequencies_preserve_indices_scale_zero_and_negative(self):
+         output = """VIBRATIONAL FREQUENCIES
+ Scaling factor for frequencies = 0.975 (already applied!)

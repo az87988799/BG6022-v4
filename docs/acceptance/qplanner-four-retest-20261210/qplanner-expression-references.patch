@@ -1,0 +1,100 @@
+diff --git a/build_graph_from_plan.py b/build_graph_from_plan.py
+index 49c990ae97f2b88be25eb8d401f8b6fb627b5feb..b5fb842ae93313b69dbc12ea8060d71be744c931 100644
+--- a/build_graph_from_plan.py
++++ b/build_graph_from_plan.py
+@@ -293,6 +293,21 @@ def build_state(
+     return st  # type: ignore[return-value]
+ 
+ 
++_ARTIFACT_IN_EXPR = re.compile(r"\$\(artifacts\.([^()]+)\)")
++
++
++def _numeric_artifact(artifacts: dict, key: str) -> float:
++    if key not in artifacts:
++        raise KeyError(f"Missing calculation artifact {key!r}")
++    value = artifacts[key]
++    if isinstance(value, bool):
++        raise ValueError(f"Expected a number for {key!r}")
++    number = float(value)
++    if not math.isfinite(number):
++        raise ValueError(f"Non-finite calculation artifact {key!r}")
++    return number
++
++
+ def compile_expr(expr: str, geometry_xyz: Optional[str] = None) -> Callable[[Dict[str, float]], float]:
+     tree = ast.parse(expr, mode="eval")
+     functions = dict(ALLOWED_FUNCS)
+@@ -958,7 +973,11 @@ def build_graph_from_plan(
+                         if not isinstance(inputs, dict):
+                             raise ValueError("inputs must be a dict")
+                         for sym, path in inputs.items():
+-                            v = _get_by_path(state, path)
++                            wrapped = _ARTIFACT_IN_EXPR.fullmatch(path) if isinstance(path, str) else None
++                            if wrapped:
++                                v = _numeric_artifact(artifacts_state, wrapped[1])
++                            else:
++                                v = _get_by_path(state, path)
+                             if v is None:
+                                 raise KeyError(f"input {sym!r} not found at path {path!r}")
+                             env[str(sym)] = float(v)
+@@ -974,7 +993,12 @@ def build_graph_from_plan(
+                             xyz = (state.get("geometries") or {}).get(geometry_id)
+                             if xyz is None:
+                                 raise KeyError(f"Geometry {geometry_id!r} is not available")
+-                        fn = compile_expr(expr, xyz)
++                        # Only validated float literals can enter the arithmetic parser.
++                        # Parentheses preserve the sign of a referenced base or exponent.
++                        numeric_expr = _ARTIFACT_IN_EXPR.sub(
++                            lambda match: f"({_numeric_artifact(artifacts_state, match[1])!r})", expr
++                        )
++                        fn = compile_expr(numeric_expr, xyz)
+                         value = fn(env)
+ 
+                         result = {"status": "ok", "expr": expr, "value": value, "env": env}
+diff --git a/prompts.py b/prompts.py
+index fd2986e5ce975b0988ac8d67aefb27f4e56669fc..e6ace99716371ec5b9b75d17caea818b0790b960 100644
+--- a/prompts.py
++++ b/prompts.py
+@@ -36,7 +36,10 @@ gap) from tool artifacts:
+      reference earlier artifacts via "$(artifacts.KEY)" and plan settings via
+      "$(settings.KEY)" — the executor resolves both before calling the tool.
+   2. Otherwise, if the formula is a single closed-form scalar expression, use a
+-     kind:"calc_expr" node instead of composing an LLM node.
++     kind:"calc_expr" node. For a numeric artifact KEY, bind a variable with
++     inputs {"x": "$(artifacts.KEY)"} and use x in the formula, or reference
++     $(artifacts.KEY) directly in the expression. A list or table must first
++     supply the requested scalar. Preserve the units attached to each input.
+      For an interatomic distance, set the node's input_id to the relevant
+      geometry and expr to "distance_angstrom(i,j)" with integer one-based atom
+      numbers in XYZ order. Make one node per selected pair. Save its result
+diff --git a/test_result_delivery.py b/test_result_delivery.py
+index 43d03e3948c53612fc3ef80ae4354d90b29380a9..f1a0ad40d2228f1fadd3393bfc9106ab7e28f629 100644
+--- a/test_result_delivery.py
++++ b/test_result_delivery.py
+@@ -73,3 +73,26 @@ class ScientificDeliveryTests(unittest.IsolatedAsyncioTestCase):
+         self.assertIn("CARTESIAN COORDINATES", report)
+         self.assertIn("distance_A", report)
+         self.assertNotIn("irrelevant", report)
++
++    async def test_numeric_artifact_references_in_paths_and_expressions(self):
++        nodes = [
++            {"id":"difference", "kind":"calc_expr", "inputs":{"a":"$(artifacts.first.energy)",
++             "b":"artifacts.second"}, "expr":"a - b", "product":{"difference":"value"}},
++            {"id":"squared", "kind":"calc_expr", "needs":["difference"],
++             "expr":"$(artifacts.difference) ** 2", "product":{"sq":"value"}},
++        ]
++        plan = {"nodes":nodes, "final_report":{"fields":["difference","sq"]}}
++        graph = build_graph_from_plan(plan, run_tool_node=Mock())
++        for first,valid in [(-4,True), ("1+2",False), (float("nan"),False), (None,False)]:
++            with self.subTest(first=first):
++                state = build_state(plan, None)
++                state["artifacts"] = {"second":2}
++                if first is not None:
++                    state["artifacts"]["first.energy"] = first
++                with patch("build_graph_from_plan.report_runtime_and_persist", return_value=({}, None, None)):
++                    result = await graph.ainvoke(state)
++                if valid:
++                    self.assertEqual(result["artifacts"]["difference"], -6)
++                    self.assertEqual(result["artifacts"]["sq"], 36)
++                else:
++                    self.assertNotIn("sq", result["artifacts"])

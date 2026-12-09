@@ -1,0 +1,558 @@
+{
+  "scope": "Offline development and reproducibility checks. No native ORCA or model calls during these checks. Formal paired trials are in results.json.",
+  "targeted_unit_tests": {
+    "passed": 19,
+    "modules": {
+      "test_electronic_evidence": 3,
+      "test_calculation_conditions": 4,
+      "test_result_delivery": 4,
+      "test_property_evidence": 4,
+      "test_file_geometry": 4
+    },
+    "module_logs_sha256": {
+      "test_electronic_evidence": "83ecc5d7c39e7653dd09fdcb117d69919190a87cfe8d13d9210afe6953a9e737",
+      "test_calculation_conditions": "a6cb5fa6855e4e69743732128d4fd4415747ce28a6355265bb1d99bb8130751e",
+      "test_result_delivery": "b5c68e027d94d4fc6cc17fc752f9c58d92977d9ae83b4d7ea7173bd4bad1bee7",
+      "test_property_evidence": "4e4f7951ce497f994716b7d9b988047e0bec573afc071b44c43a7488768ed191",
+      "test_file_geometry": "9a8034e7d2f70e86977511352d44561c4462b2ddb7d0d65fa8ee838aff165244",
+      "skill_schema": "0847fea0cd64bcba0b20da97bcec4768e662a223f7af8650b70020a055a31142"
+    }
+  },
+  "schema_consistency": {
+    "registered_tools": 23,
+    "skills": 16,
+    "prose_tool_names": true,
+    "argument_names": true,
+    "executor_status_contract": true,
+    "source": "Schema snapshot obtained from the actual local MCP registry."
+  },
+  "development_checks_note": "The first combined Python invocation hit a closed stdout handle; its affected graph test passed in its own test module process. The stand-alone schema checker initially lacked its required MCP snapshot; all three consistency checks passed with the snapshot of this candidate.",
+  "historic_conditions_replay": {
+    "model_calls": 0,
+    "orca_starts": 0,
+    "scope": "Historical plans, native OPI inputs only. Optimization fixture forwards the original atom order to the frequency input.",
+    "records": [
+      {
+        "case": "B17",
+        "tool": "run_sp_energy",
+        "args": {
+          "method": "r2SCAN-3c",
+          "ncores": 1,
+          "wall_timeout_seconds": 600,
+          "charge": -1,
+          "multiplicity": 1
+        },
+        "input": "output\\qplanner-four-retest-20261210\\development\\conditions\\B17\\sp_ff328c45e9034b92b8d5ca319c8d2fc6\\sp_ff328c45e9034b92b8d5ca319c8d2fc6.inp",
+        "sha256": "940fd224891ddbc4191d17c20f5eb45b1e6e936165126e98a33ef02ca1ecdae4",
+        "state": "* xyz -1 1",
+        "mass_rows": []
+      },
+      {
+        "case": "B17",
+        "tool": "run_sp_energy",
+        "args": {
+          "method": "r2SCAN-3c CPCM(Water)",
+          "ncores": 1,
+          "wall_timeout_seconds": 600,
+          "charge": -1,
+          "multiplicity": 1
+        },
+        "input": "output\\qplanner-four-retest-20261210\\development\\conditions\\B17\\sp_22ed90c772474109b6f044d3c7ec1e6a\\sp_22ed90c772474109b6f044d3c7ec1e6a.inp",
+        "sha256": "cddb31c9cc26259afc87f67e69a0c35a0b31a86c5e9a3e4fa6ffcfce2576abbd",
+        "state": "* xyz -1 1",
+        "mass_rows": []
+      },
+      {
+        "case": "B25",
+        "tool": "run_opt_job",
+        "args": {
+          "method": "r2SCAN-3c",
+          "ncores": 1,
+          "wall_timeout_seconds": 1800,
+          "charge": 0,
+          "multiplicity": 1,
+          "isotope_mass_numbers": {
+            "H": 1,
+            "Cl": 35
+          }
+        },
+        "input": "output\\qplanner-four-retest-20261210\\development\\conditions\\B25\\opt_52577580edc84660ab5f517722302cbc\\opt_52577580edc84660ab5f517722302cbc.inp",
+        "sha256": "7b618d04120d624ce4d05820b9d2f9d137b11369cf76e734320f7e06de8484c9",
+        "state": "* xyz 0 1",
+        "mass_rows": [
+          "Cl             0.0000000000000000             0.0000000000000000             0.0000000000000000  M=34.96885268",
+          "H             0.0000000000000000             0.0000000000000000             1.2746000000000000  M=1.007825032"
+        ]
+      },
+      {
+        "case": "B25",
+        "tool": "run_freq_job",
+        "args": {
+          "method": "r2SCAN-3c",
+          "ncores": 1,
+          "wall_timeout_seconds": 1800,
+          "charge": 0,
+          "multiplicity": 1,
+          "isotope_mass_numbers": {
+            "H": 1,
+            "Cl": 35
+          }
+        },
+        "input": "output\\qplanner-four-retest-20261210\\development\\conditions\\B25\\freq_2b158d3b793046bf9a0e8dcd59aa0999\\freq_2b158d3b793046bf9a0e8dcd59aa0999.inp",
+        "sha256": "a92550801b0092c796327e52c1c214b3043456dd796f971bc9e98c288242de69",
+        "state": "* xyz 0 1",
+        "mass_rows": [
+          "Cl             0.0000000000000000             0.0000000000000000             0.0000000000000000  M=34.96885268",
+          "H             0.0000000000000000             0.0000000000000000             1.2746000000000000  M=1.007825032"
+        ],
+        "historical_hessian": {
+          "verified": false,
+          "source": "E:\\BG6022-V4\\output\\orca36-pilot12-20261210\\qplanner\\B25\\jobs\\freq_51700_652966\\freq_51700_652966.hess",
+          "atoms": [
+            {
+              "atom_index": 1,
+              "element": "Cl",
+              "mass_number": 35,
+              "requested_mass_u": 34.96885268,
+              "observed_mass_u": 35.453
+            },
+            {
+              "atom_index": 2,
+              "element": "H",
+              "mass_number": 1,
+              "requested_mass_u": 1.007825032,
+              "observed_mass_u": 1.008
+            }
+          ],
+          "error": "Applied Hessian masses differ from the requested nuclides"
+        },
+        "reference_hessian": {
+          "verified": true,
+          "source": "E:\\BG6022-V4\\output\\orca36-pilot12-20261210\\grading\\reference\\B25\\isotopes\\ref.hess",
+          "atoms": [
+            {
+              "atom_index": 1,
+              "element": "Cl",
+              "mass_number": 35,
+              "requested_mass_u": 34.96885268,
+              "observed_mass_u": 34.96885
+            },
+            {
+              "atom_index": 2,
+              "element": "H",
+              "mass_number": 1,
+              "requested_mass_u": 1.007825032,
+              "observed_mass_u": 1.00783
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "historic_electronic_property_replay": {
+    "orca_starts": 0,
+    "llm_calls": 0,
+    "old_no_response": {
+      "raw_file": "output/orca36-pilot12-20261210/qplanner/B03/jobs/sp_8928_652744/sp_8928_652744.out",
+      "raw_sha256": "a4db1c689b00a703a2a33bdc45d8d14a85a0988fdaebe27a39164f7a948e20d8",
+      "properties": {}
+    },
+    "known_static_response": {
+      "raw_file": "output/orca36-pilot12-20261210/grading/reference/B03/response/ref.out",
+      "raw_sha256": "0a3d3b386d7c3172e79b45d751d423f731977dff934eac5e708187db56dc4f31",
+      "properties": {
+        "polarizability_tensor_au": [
+          [
+            72.671721379,
+            0.003930126,
+            0.1040598
+          ],
+          [
+            0.003930126,
+            72.67471362,
+            -0.482286905
+          ],
+          [
+            0.1040598,
+            -0.482286905,
+            27.915718878
+          ]
+        ],
+        "polarizability_source": "STATIC POLARIZABILITY TENSOR (Dipole/Dipole), raw Cartesian tensor in atomic units.",
+        "polarizability_plane": {
+          "method": "Least-squares plane of all printed Cartesian nuclei; smallest singular-vector direction is normal. Diagonalize the tensor restricted to its plane.",
+          "normal_xyz": [
+            -0.0023138108783155417,
+            0.010736157211783066,
+            0.9999396887850504
+          ],
+          "normal_component_au": 27.910280730771458,
+          "in_plane_components_au": [
+            72.67107085184105,
+            72.68080229438753
+          ],
+          "in_plane_axes_xyz": [
+            [
+              -0.9530327634148344,
+              0.30281806041408765,
+              -0.00545656897085731
+            ],
+            [
+              -0.3028583796712634,
+              -0.9529879103196293,
+              0.009531245853665049
+            ]
+          ],
+          "max_deviation_angstrom": 2.837577660561777e-06
+        }
+      }
+    },
+    "orbital_table": {
+      "raw_file": "output/orca36-pilot6-20261210/qplanner/B36/jobs/sp_42848_651008/sp_42848_651008.out",
+      "raw_sha256": "5d823bb0d2f02e714fe1d4aa6cf9c19c40ca3c1bff8e6d5861d728b06eda99b8",
+      "properties": {
+        "homo_lumo_gap_ev": 6.5985,
+        "frontier_orbitals": {
+          "homo": {
+            "index": 40,
+            "occupation": 2.0,
+            "energy_eh": -0.287469,
+            "energy_ev": -7.8224
+          },
+          "lumo": {
+            "index": 41,
+            "occupation": 0.0,
+            "energy_eh": -0.044978,
+            "energy_ev": -1.2239
+          },
+          "source": "ORBITAL ENERGIES: printed NO (zero based), OCC, E(Eh), E(eV)."
+        }
+      }
+    }
+  },
+  "patch": {
+    "base_commit": "35e8dac0d863da3a4a0f93e0243082f692d21c07",
+    "result_commit": "11cbc04f7c546105626f5a68f7339b7542cb9736",
+    "result_tree": "90d76ae58c864b75e31978617e914a168ba66f07",
+    "verified_by_applying_patch_to_index": true,
+    "sha256": "c4a83d70ce51d235acbeaaed2962cf529ddc823e66cbe76a08ca740c281cf6ab"
+  },
+  "followup": {
+    "reason": "Three calc_expr nodes in B17 and B25 failed in the first retest even though the final answers met the original scientific rubric.",
+    "patched_layer": "Float-only artifact lookup in the inputs map and inline arithmetic references; original AST validation retained.",
+    "targeted_tests_passed": 5,
+    "graph_replay": {
+      "orca_starts": 0,
+      "model_calls": 0,
+      "cases": {
+        "B17": {
+          "expr_nodes_received_from_first_attempt": [
+            {
+              "id": "delta_E_eh_node",
+              "kind": "calc_expr",
+              "needs": [],
+              "expr": "E_water_eh - E_gas_eh",
+              "inputs": {
+                "E_water_eh": "$(artifacts.E_water_eh)",
+                "E_gas_eh": "$(artifacts.E_gas_eh)"
+              },
+              "product": {
+                "delta_E_eh": "value"
+              }
+            },
+            {
+              "id": "delta_E_kcal_node",
+              "kind": "calc_expr",
+              "needs": [],
+              "expr": "(E_water_eh - E_gas_eh) * 627.5094740631",
+              "inputs": {
+                "E_water_eh": "$(artifacts.E_water_eh)",
+                "E_gas_eh": "$(artifacts.E_gas_eh)"
+              },
+              "product": {
+                "delta_E_kcal_mol": "value"
+              }
+            }
+          ],
+          "actual_numeric_inputs": {
+            "E_gas_eh": -228.467643976704,
+            "E_water_eh": -228.58291916352
+          },
+          "replay_products": {
+            "delta_E_eh": -0.11527518681597826,
+            "delta_E_kcal_mol": -72.33627185142012
+          },
+          "errors_before": [
+            "delta_E_eh_node",
+            "delta_E_kcal_node"
+          ],
+          "status_after": "ok"
+        },
+        "B25": {
+          "expr_nodes_received_from_first_attempt": [
+            {
+              "id": "calc_zpe_hcl",
+              "kind": "calc_expr",
+              "needs": [],
+              "needs_artifacts": [
+                "nu_hcl_cm1"
+              ],
+              "expr": "0.5 * $(artifacts.nu_hcl_cm1) * 1.98644586e-23 * 6.02214076e23 / 1000",
+              "product": {
+                "zpe_hcl_kj_mol": "value"
+              }
+            }
+          ],
+          "actual_numeric_inputs": {
+            "hcl_opt_energy_eh": -460.777721101922,
+            "hcl_freq_energy_eh": -460.777721100461,
+            "nu_hcl_cm1": 2998.69
+          },
+          "replay_products": {
+            "zpe_hcl_kj_mol": 17.936149331498303
+          },
+          "errors_before": [
+            "calc_zpe_hcl"
+          ],
+          "status_after": "ok"
+        }
+      }
+    },
+    "patch": {
+      "base_commit": "11cbc04f7c546105626f5a68f7339b7542cb9736",
+      "result_commit": "7c667e1d860f5000385d2602f9a84a3a5db6e65f",
+      "result_tree": "5d6b20c82557e8a5eb9c28aa609f99642347bdb1",
+      "verified_by_applying_patch_to_index": true,
+      "sha256": "1d01a997fff84cb32413ff6b6a8e63bd9d0c723f87c4a059907cebe103af60e2"
+    }
+  },
+  "extraction_followup": {
+    "reason": "The second B25 graph declared args.input_artifact and args.prompt for its calculator node. The calculator only looked for top-level prompt and needs_artifacts, received no vibrations, and returned an error.",
+    "targeted_tests_passed": 6,
+    "replay": {
+      "scope": "Replayed the two actual failed nodes with the stored native-derived vibrations. Asserted byte-equivalent JSON data selection; supplied local deterministic stand-in for the calculator to exercise downstream math. No model or ORCA call.",
+      "raw_case": "round2/B25",
+      "source_graph_nodes": [
+        "extract_stretch",
+        "calc_zpe"
+      ],
+      "actual_modes": [
+        {
+          "mode": 0,
+          "freq_cm1": 0.0,
+          "cartesian_displacements": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "mode": 1,
+          "freq_cm1": 0.0,
+          "cartesian_displacements": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "mode": 2,
+          "freq_cm1": 0.0,
+          "cartesian_displacements": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "mode": 3,
+          "freq_cm1": 0.0,
+          "cartesian_displacements": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "mode": 4,
+          "freq_cm1": 0.0,
+          "cartesian_displacements": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "mode": 5,
+          "freq_cm1": 2998.69,
+          "cartesian_displacements": [
+            [
+              0.0,
+              0.0,
+              -0.028809
+            ],
+            [
+              0.0,
+              0.0,
+              0.999585
+            ]
+          ]
+        }
+      ],
+      "status": "ok",
+      "wavenumber_cm1": 2998.69,
+      "zpe_kJ_mol": 17.9361544577
+    },
+    "patch": {
+      "base_commit": "7c667e1d860f5000385d2602f9a84a3a5db6e65f",
+      "result_commit": "e11401f352fec0f501387448c78676308a070810",
+      "result_tree": "fe4c9e01c08dbab46f779666c91e7718135e97cd",
+      "verified_by_applying_patch_to_index": true,
+      "sha256": "a84d334e52239a0da1d5ec2bc227f1de025195d627e09ffaa4377e33c60149ef"
+    }
+  },
+  "native_frequency_followup": {
+    "reason": "Round 3 recovered the vibration but the model-generated expression applied 1/2 twice. Final report corrected the internal node. Return the checked native thermochemistry and an independent harmonic sum for complete real unscaled spectra.",
+    "targeted_tests_passed": 9,
+    "replay": {
+      "model_calls": 0,
+      "orca_starts": 0,
+      "observed_wrong_node": 8.96807722885,
+      "native_and_checked_harmonic_zpe": {
+        "native_eh": 0.00683153,
+        "native_kj_mol": 17.93617954198614,
+        "from_wavenumbers_kj_mol": 17.93614930575522,
+        "half_hc_na_kj_mol_per_cm1": 0.005981328281934851,
+        "source": "ORCA Zero point energy (Eh) and VIBRATIONAL FREQUENCIES (cm^-1), scale 1",
+        "rounding_bound_kj_mol": 0.00019256734664804552,
+        "consistent": true,
+        "single_internal_mode": {
+          "mode": 5,
+          "freq_cm1": 2998.69
+        }
+      }
+    },
+    "patch": {
+      "base_commit": "e11401f352fec0f501387448c78676308a070810",
+      "result_commit": "437c2cc696a12979802a8f9dbd06970125a06c1f",
+      "result_tree": "351e7e5842bf54eeba1a0958912f9acf7db486d5",
+      "verified_by_applying_patch_to_index": true,
+      "sha256": "36d95c47d05c7ef174fc0083ae146c4e424f2acde2161ddbf17b95242cbb269d"
+    }
+  },
+  "patch_chain": {
+    "ordered": [
+      "qplanner-four-calculations.patch",
+      "qplanner-expression-references.patch",
+      "qplanner-extraction-evidence.patch",
+      "qplanner-harmonic-zpe.patch"
+    ],
+    "verified": true,
+    "rebuilt_final_tree": "351e7e5842bf54eeba1a0958912f9acf7db486d5"
+  },
+  "scientific_review_audits": {
+    "round1-audit.json": {
+      "round": "round1",
+      "audited_utc": "2026-12-09T19:38:25.690956+00:00",
+      "cases": {
+        "B03": {
+          "status": "通过",
+          "grade_sha256": "cca719826a24fbd65fc5483ebf249b8e716c5e00a1643bff9ec7c80639a2544b"
+        },
+        "B17": {
+          "status": "通过",
+          "grade_sha256": "7b3f1f38c9c446c18cc01c28ae03a96d23e0be00041586bc2c7734a9fe8f88c8"
+        },
+        "B25": {
+          "status": "通过",
+          "grade_sha256": "48b93175b18b2f3eb4c067f92f6d1f57faeac3ab222d76af792382481467b41e"
+        },
+        "B36": {
+          "status": "通过",
+          "grade_sha256": "f7f60439e740f023dc0abb32425d097a49b90555075d277c61fb1d8f7b81b288"
+        }
+      },
+      "verified_evidence_files": 61,
+      "verified_reference_files": 23,
+      "frozen_sha256": "a798fc02f7307f8245363306aac3ac1243564e27efd61b1fc0d4c7f9620a5565"
+    },
+    "round2-audit.json": {
+      "round": "round2",
+      "audited_utc": "2026-12-09T19:42:42.119282+00:00",
+      "cases": {
+        "B17": {
+          "status": "通过",
+          "grade_sha256": "c2a2d7d2210a3aa6d30b6bd07830a82d2aac725820f09b5e71f972afcef9449f"
+        },
+        "B25": {
+          "status": "通过",
+          "grade_sha256": "4fca03e27e82fecf288d89cc74ee75af0be8b9a35489943fd0679a894e4ee58d"
+        }
+      },
+      "verified_evidence_files": 35,
+      "verified_reference_files": 15,
+      "frozen_sha256": "a798fc02f7307f8245363306aac3ac1243564e27efd61b1fc0d4c7f9620a5565"
+    },
+    "round3-audit.json": {
+      "round": "round3",
+      "audited_utc": "2026-12-09T19:47:15.030018+00:00",
+      "cases": {
+        "B25": {
+          "status": "通过",
+          "grade_sha256": "f8e6aaa12ff377ce4eeff8fc5f91f00e62bfece5cfc69c34024a2c432dc8583b"
+        }
+      },
+      "verified_evidence_files": 19,
+      "verified_reference_files": 7,
+      "frozen_sha256": "a798fc02f7307f8245363306aac3ac1243564e27efd61b1fc0d4c7f9620a5565"
+    },
+    "round4-audit.json": {
+      "round": "round4",
+      "audited_utc": "2026-12-09T19:51:07.857213+00:00",
+      "cases": {
+        "B25": {
+          "status": "通过",
+          "grade_sha256": "9c607a225f0bf5922ebe22366dc4ee179983692e6328e44021c1c994a3559fa7"
+        }
+      },
+      "verified_evidence_files": 19,
+      "verified_reference_files": 7,
+      "frozen_sha256": "a798fc02f7307f8245363306aac3ac1243564e27efd61b1fc0d4c7f9620a5565"
+    }
+  }
+}
