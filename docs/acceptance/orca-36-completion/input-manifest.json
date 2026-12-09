@@ -1,0 +1,1494 @@
+{
+  "source_file": "ORCA-36题清单.json",
+  "source_sha256": "d2fa5260115eadc98ad045e802723c2f5dc554e6e907c24fe4a5780fd0bd6ae8",
+  "archive": "ORCA-36-solver-inputs.zip",
+  "archive_sha256": "968fece3dddc069d2d89b0d6dec95afcedd4e0cf25ea2b954de68a09d594d8cf",
+  "case_count": 36,
+  "xyz_count": 45,
+  "tasks": [
+    {
+      "id": "B01",
+      "title": "水与重水的同位素位移",
+      "batch": 1,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=30",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "分发 H2O_initial.xyz，优化水并求原题所需力常数。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029637"
+        }
+      ],
+      "source_archive_members": [
+        "spectroscopy_benchmark/Vibrational_spectroscopy_iter1/H2O_CCSD_opt/H2O_initial.xyz"
+      ],
+      "prompt_sha256": "94f0409745d052890dd8a2faad3c493107bb04cd63157ef4d6fb9a51a16022f4",
+      "distributed_inputs": [
+        {
+          "path": "B01/input/water.xyz",
+          "sha256": "73d86ae47be35912c01742432c257572525935bcda9b255f8dede349ecd3227b",
+          "atoms": {
+            "H": 2,
+            "O": 1
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029637",
+            "source_sha256": "207b51afae34bd8e30509b92341eeafdedb25d6568523eb718247865129fb5dc",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "spectroscopy_benchmark/Vibrational_spectroscopy_iter1/H2O_CCSD_opt/H2O_initial.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "title": "从名称优化乙烯",
+      "batch": 1,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://zenodo.org/records/17290519",
+        "https://cccbdb.nist.gov/exp2x.asp?casno=74851"
+      ],
+      "original_inputs": [
+        {
+          "kind": "给模型的输入",
+          "locator": "分子名称 Ethylene，不提供优化后坐标。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "2fc927321e71e08bd6b5ea665a799e2a5f8512cb39e31503162f8401fbcb75a0",
+      "distributed_inputs": []
+    },
+    {
+      "id": "B03",
+      "title": "苯的面内与面外极化率",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "Benzene：一份坐标，环平面由碳原子确定。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029635"
+        }
+      ],
+      "source_archive_members": [
+        "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/benzene/benzene_initial.xyz"
+      ],
+      "prompt_sha256": "d310c03b15497dc84d03aada301ee36494996b25198de135822812bf20e860e7",
+      "distributed_inputs": [
+        {
+          "path": "B03/input/benzene.xyz",
+          "sha256": "bad4770b5bb0801196eece0e63b817198ce565c55255d3cdd733901a1269f913",
+          "atoms": {
+            "C": 6,
+            "H": 6
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029635",
+            "source_sha256": "04be56859fbae5cb064bf53b4eb9d8a5396766ac7cd7d1982651e1cb1f099a70",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/benzene/benzene_initial.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "title": "二氧化碳的简并弯曲振动",
+      "batch": 2,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://cccbdb.nist.gov/exp2x.asp?casno=124389"
+      ],
+      "original_inputs": [
+        {
+          "kind": "输入几何",
+          "url": "https://cccbdb.nist.gov/exp2x.asp?casno=124389",
+          "locator": "Cartesian Coordinates；只把坐标交给系统。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "892226c5cee11209c28156fcbc50285d5a5f7f1207799c00d4bf47e0aa63fc64",
+      "distributed_inputs": [
+        {
+          "path": "B04/input/B04_CO2.xyz",
+          "sha256": "8ccca04eda547bfc68a63edb8a51222bb8acab6f0f31479fec599af27075469c",
+          "atoms": {
+            "C": 1,
+            "O": 2
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/exp2x.asp?casno=124389",
+            "section": "Geometric Data > Cartesians",
+            "sha256_coordinate_table_tsv": "656c8db36ab17f64b4151db4515276ca7377aad5f257f716fa7737fd440fe1a0",
+            "transformation": "Preserved the order, signs and literal decimal tokens of the NIST experimental x/y/z table. Removed 1-based index suffixes from atom labels. Added XYZ atom count and unit-only comment. No rotation, centering, rounding or unit conversion."
+          }
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "title": "硝基取代如何改变偶极矩",
+      "batch": 1,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "Benzene 和 Nitrobenzene：每种一份固定 XYZ。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029635"
+        }
+      ],
+      "source_archive_members": [
+        "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/benzene/benzene_initial.xyz",
+        "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/nitrobenzene/nitrobenzene_initial.xyz"
+      ],
+      "prompt_sha256": "4fa5e78a77b30de9df792958f5d61199e068c36dced915210c0735aef70f21de",
+      "distributed_inputs": [
+        {
+          "path": "B05/input/benzene.xyz",
+          "sha256": "bad4770b5bb0801196eece0e63b817198ce565c55255d3cdd733901a1269f913",
+          "atoms": {
+            "C": 6,
+            "H": 6
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029635",
+            "source_sha256": "04be56859fbae5cb064bf53b4eb9d8a5396766ac7cd7d1982651e1cb1f099a70",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/benzene/benzene_initial.xyz"
+          }
+        },
+        {
+          "path": "B05/input/nitrobenzene.xyz",
+          "sha256": "ba60685b8e4d5352c897700c4beaf91be40e95644e4c3eab503dc77e6c23b57c",
+          "atoms": {
+            "C": 6,
+            "H": 5,
+            "N": 1,
+            "O": 2
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029635",
+            "source_sha256": "19e81de51d62f360e831d7175e89181b003b6e55605e8a63ada65e2eb4815b0c",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/nitrobenzene/nitrobenzene_initial.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B06",
+      "title": "正丁烷反式与旁式的能差",
+      "batch": 1,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "B_T",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/B_T/struc.xyz"
+        },
+        {
+          "component": "B_G",
+          "coefficient": 1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/B_G/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+      "distributed_inputs": [
+        {
+          "path": "B06/input/butane_G.xyz",
+          "sha256": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+          "atoms": {
+            "C": 4,
+            "H": 10
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/B_G/struc.xyz",
+            "source_sha256": "31f588b7f094b767a10b9046d24608cdb560c6611f9da64e241051169851368d",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "B_G"
+          }
+        },
+        {
+          "path": "B06/input/butane_T.xyz",
+          "sha256": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de",
+          "atoms": {
+            "C": 4,
+            "H": 10
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/B_T/struc.xyz",
+            "source_sha256": "53db4c0578d777f3dbd3caa1754a5a8716a6b15ad0c5527c4f3706e36bceaa1c",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "B_T"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B07",
+      "title": "乙酸的气相与隐式水单点能",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "乙酸中性几何，两次计算都读同一个输入坐标。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029638"
+        }
+      ],
+      "source_archive_members": [
+        "Thermodynamics_benchmark/Thermochemistry_iter1/acetic_acid/acetic_acid_initial.xyz"
+      ],
+      "prompt_sha256": "dd83e264d55907fa1e469942e8ab4f25f85032ec6d5935055ca2249b5b4513b9",
+      "distributed_inputs": [
+        {
+          "path": "B07/input/acetic_acid.xyz",
+          "sha256": "4e4f8588a1ad45826a5476493f47bd1ff3f1eb058035f7f96cf4b02185bd751c",
+          "atoms": {
+            "C": 2,
+            "H": 4,
+            "O": 2
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029638",
+            "source_sha256": "bf09e53aa186d1c03caab532c9f45e1424722b56c44e44878426fd80ef1a74f6",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "Thermodynamics_benchmark/Thermochemistry_iter1/acetic_acid/acetic_acid_initial.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B08",
+      "title": "甲醛的羰基伸缩振动",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://cccbdb.nist.gov/exp2x.asp?casno=50000"
+      ],
+      "original_inputs": [
+        {
+          "kind": "输入几何",
+          "url": "https://cccbdb.nist.gov/exp2x.asp?casno=50000",
+          "locator": "Cartesian Coordinates；只把坐标交给系统。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "3678900b3c541fd7ee7bba8a32df2c9cd9d35fadb7c4c3d21a43442f92948019",
+      "distributed_inputs": [
+        {
+          "path": "B08/input/B08_CH2O.xyz",
+          "sha256": "26b7fb80b748fe07ed58d4bb3465b765419e6f57b208385f04b43bfac9cd7d3f",
+          "atoms": {
+            "C": 1,
+            "H": 2,
+            "O": 1
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/exp2x.asp?casno=50000",
+            "section": "Geometric Data > Cartesians",
+            "sha256_coordinate_table_tsv": "046dcc076845da4234f71aaa35e05314ff800787daea1ee4917f948a104568fe",
+            "transformation": "Preserved the order, signs and literal decimal tokens of the NIST experimental x/y/z table. Removed 1-based index suffixes from atom labels. Added XYZ atom count and unit-only comment. No rotation, centering, rounding or unit conversion."
+          }
+        }
+      ]
+    },
+    {
+      "id": "B09",
+      "title": "两种丝氨酸构象的电子能排序",
+      "batch": 2,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "A=conf_00_opt，B=conf_01_opt，不改变构象。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029638"
+        }
+      ],
+      "source_archive_members": [
+        "Thermodynamics_benchmark/Conformers_iter1/conf_00_opt/conf_00.xyz",
+        "Thermodynamics_benchmark/Conformers_iter1/conf_01_opt/conf_01.xyz"
+      ],
+      "prompt_sha256": "ae81f9da6b1e6bb2f9efb19aeacd347d259fce7a5a9eaa265ea0c6dcc41771b3",
+      "distributed_inputs": [
+        {
+          "path": "B09/input/serine_A_conf00.xyz",
+          "sha256": "6d8222ec04dac135ff01a0405867fc67d3c74eb64150a97848b417832c7a0740",
+          "atoms": {
+            "C": 3,
+            "H": 7,
+            "N": 1,
+            "O": 3
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029638",
+            "source_sha256": "9103199cd03d60c5fcd978546d254b0797c5062e7755a4a0b45827e2674c86ed",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "Thermodynamics_benchmark/Conformers_iter1/conf_00_opt/conf_00.xyz"
+          }
+        },
+        {
+          "path": "B09/input/serine_B_conf01.xyz",
+          "sha256": "a1998d282b47bd3780fa9e8080be969ed1b18617ea0d8746eca22313d1dc5ff4",
+          "atoms": {
+            "C": 3,
+            "H": 7,
+            "N": 1,
+            "O": 3
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029638",
+            "source_sha256": "aad39e04845c4a238886bd6a524a47681912202f019f64c31dcb9e3b9c141928",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "Thermodynamics_benchmark/Conformers_iter1/conf_01_opt/conf_01.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B10",
+      "title": "反式→顺式 2-丁烯",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "E4",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/E4/struc.xyz"
+        },
+        {
+          "component": "P4",
+          "coefficient": 1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/P4/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "3a5d2d92658449fa3a4d054d9b7c504a3cff64b93539234b20187639658c3ed6",
+      "distributed_inputs": [
+        {
+          "path": "B10/input/cis_2_butene.xyz",
+          "sha256": "45a2a9af3d03709dfb4db447234a464add51e0f9ad18a8ca4227a18b012227ac",
+          "atoms": {
+            "C": 4,
+            "H": 8
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/P4/struc.xyz",
+            "source_sha256": "4995030513f6fdbe1a62e0823f9cb02a9773467c8e3e058c33fe12706dcd2d69",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "P4"
+          }
+        },
+        {
+          "path": "B10/input/trans_2_butene.xyz",
+          "sha256": "33f58b24c01e4ec921e715e93fb337d85fbd7f54e36936414719c38462ec4bff",
+          "atoms": {
+            "C": 4,
+            "H": 8
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/E4/struc.xyz",
+            "source_sha256": "e854a3c8cbe19d0c92506883255b071dc2f58ba655e923ea5b69c04138e5e8fa",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "E4"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B11",
+      "title": "甲苯环碳的原子电荷",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "从中性甲苯单点输出中只提取带编号的原子坐标，不分发原电荷表。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029635"
+        }
+      ],
+      "source_archive_members": [
+        "ElectronicMagneticProperties_benchmark/Condensed_Fukui_Functions_iter1/toluene_fukui/toluene_neutral_sp/toluene_neutral_sp.out"
+      ],
+      "prompt_sha256": "fb9b238c341d2180a7fbb94a44589cdbe5e5be9e1af286a14958fa4b01925a0e",
+      "distributed_inputs": [
+        {
+          "path": "B11/input/toluene.xyz",
+          "sha256": "b7bcd45e3dd99594b54708bf7261b2a1dc6d26a5bf8feb80a089589e7308a0ef",
+          "atoms": {
+            "C": 7,
+            "H": 8
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029635",
+            "source_sha256": "dcff8fdd2b2246aff99ccbb2b167d68c174258a55adc26eed2e6b1ad09f5b7eb",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "ElectronicMagneticProperties_benchmark/Condensed_Fukui_Functions_iter1/toluene_fukui/toluene_neutral_sp/toluene_neutral_sp.out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B12",
+      "title": "从名称优化甲醇",
+      "batch": 2,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://zenodo.org/records/17290519",
+        "https://cccbdb.nist.gov/exp2x.asp?casno=67561"
+      ],
+      "original_inputs": [
+        {
+          "kind": "给模型的输入",
+          "locator": "分子名称 Methanol，不提供优化后坐标。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "2e3f8aad064d72225210f07a4eccc166ce8c101699816207feab03f8b0dd7942",
+      "distributed_inputs": []
+    },
+    {
+      "id": "B13",
+      "title": "硝基取代如何改变平均极化率",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "与苯、硝基苯偶极题共用两份坐标。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029635"
+        }
+      ],
+      "source_archive_members": [
+        "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/benzene/benzene_initial.xyz",
+        "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/nitrobenzene/nitrobenzene_initial.xyz"
+      ],
+      "prompt_sha256": "9da1218779b386c593c8557fb7484f2e03e97ee42c246c3c84ce93ed0d08b245",
+      "distributed_inputs": [
+        {
+          "path": "B13/input/benzene.xyz",
+          "sha256": "bad4770b5bb0801196eece0e63b817198ce565c55255d3cdd733901a1269f913",
+          "atoms": {
+            "C": 6,
+            "H": 6
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029635",
+            "source_sha256": "04be56859fbae5cb064bf53b4eb9d8a5396766ac7cd7d1982651e1cb1f099a70",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/benzene/benzene_initial.xyz"
+          }
+        },
+        {
+          "path": "B13/input/nitrobenzene.xyz",
+          "sha256": "ba60685b8e4d5352c897700c4beaf91be40e95644e4c3eab503dc77e6c23b57c",
+          "atoms": {
+            "C": 6,
+            "H": 5,
+            "N": 1,
+            "O": 2
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029635",
+            "source_sha256": "19e81de51d62f360e831d7175e89181b003b6e55605e8a63ada65e2eb4815b0c",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "ElectronicMagneticProperties_benchmark/Electrical_Properties_iter1/nitrobenzene/nitrobenzene_initial.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B14",
+      "title": "氮气的伸缩振动",
+      "batch": 1,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://cccbdb.nist.gov/exp2x.asp?casno=7727379"
+      ],
+      "original_inputs": [
+        {
+          "kind": "输入几何",
+          "url": "https://cccbdb.nist.gov/exp2x.asp?casno=7727379",
+          "locator": "Cartesian Coordinates；只把坐标交给系统。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "c42234658c1014cbf3d2b766c962596c0248455fbaaa21dd805486c7c16d2207",
+      "distributed_inputs": [
+        {
+          "path": "B14/input/B14_N2.xyz",
+          "sha256": "acb0d02e205f399e50469f3fcded63570a2f37ebdf1ebce89ce9e3df17638ae6",
+          "atoms": {
+            "N": 2
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/exp2x.asp?casno=7727379",
+            "section": "Geometric Data > Cartesians",
+            "sha256_coordinate_table_tsv": "44911169088b9582159518f2a6db706301b1c31bb6687b5c8ae8d68c2b96e969",
+            "transformation": "Preserved the order, signs and literal decimal tokens of the NIST experimental x/y/z table. Removed 1-based index suffixes from atom labels. Added XYZ atom count and unit-only comment. No rotation, centering, rounding or unit conversion."
+          }
+        }
+      ]
+    },
+    {
+      "id": "B15",
+      "title": "丁二烯两个共平面构型的能差",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "取原扫描第 19 与第 1 个 XYZ，分别对应四碳二面角 0°、180°。删除注释行的原能量，保留完整坐标。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029636"
+        }
+      ],
+      "source_archive_members": [
+        "Kinetics_benchmark/PES_iter1/butadiene_casscf_scan_v2/butadiene_casscf_scan_v2.019.xyz",
+        "Kinetics_benchmark/PES_iter1/butadiene_casscf_scan_v2/butadiene_casscf_scan_v2.001.xyz"
+      ],
+      "prompt_sha256": "8ddd1a4a26f61545bd555135f4eb03d7e9667c7b594db070434b38d9d6ca2468",
+      "distributed_inputs": [
+        {
+          "path": "B15/input/butadiene_0deg.xyz",
+          "sha256": "ceb3a40a7a4cad223d5845e714be43d3b01b2c0ce38246080f63f2b34a418784",
+          "atoms": {
+            "C": 4,
+            "H": 6
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029636",
+            "source_sha256": "48bbf9cdec7ac7275203c664bed970c0aa622c3b6bf3da8f2409ea24d53e09d0",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "Kinetics_benchmark/PES_iter1/butadiene_casscf_scan_v2/butadiene_casscf_scan_v2.019.xyz"
+          }
+        },
+        {
+          "path": "B15/input/butadiene_180deg.xyz",
+          "sha256": "559deaf610121748de4d7bbdb834674099f3490636d88d104744dace6578a2f5",
+          "atoms": {
+            "C": 4,
+            "H": 6
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029636",
+            "source_sha256": "77a35737a7dd17e440141acdcf680db8496d2de18bc325d6d8fd997b85bc0bf5",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "Kinetics_benchmark/PES_iter1/butadiene_casscf_scan_v2/butadiene_casscf_scan_v2.001.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B16",
+      "title": "甲烷二聚体解离",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "08",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/08/struc.xyz"
+        },
+        {
+          "component": "08a",
+          "coefficient": 2,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/08a/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "10406c54e437baf3be4efcc568ecfd301b9836afaf66920967c061ad17c2cc79",
+      "distributed_inputs": [
+        {
+          "path": "B16/input/methane_dimer.xyz",
+          "sha256": "7de680815b1d610b2b7e31875a98a6659678ad592eef5fabb0f79704e9af250d",
+          "atoms": {
+            "C": 2,
+            "H": 8
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/08/struc.xyz",
+            "source_sha256": "f0c2b6baf700be6a349aba0f7967542980efae826fe840d4afed07e622976ca9",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "08"
+          }
+        },
+        {
+          "path": "B16/input/methane_monomer.xyz",
+          "sha256": "7fe5efbbf84f0870d0413e0607249da7cecca89cea19561898776fa88783699b",
+          "atoms": {
+            "C": 1,
+            "H": 4
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/08a/struc.xyz",
+            "source_sha256": "b33d310817dbd65e03e8b34a975faa2a37866cdd0cc20a32f103d4313bc234da",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "08a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B17",
+      "title": "乙酸根在隐式水中的电子能变化",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "作者乙酸脱质子计算中的乙酸根几何。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029638"
+        }
+      ],
+      "source_archive_members": [
+        "Thermodynamics_benchmark/Thermochemistry_iter1/acetate/acetate_initial.xyz"
+      ],
+      "prompt_sha256": "f0375634df1e423b7eff9fc156f35ea328f48efe39260042fa4ef88254ba5696",
+      "distributed_inputs": [
+        {
+          "path": "B17/input/acetate.xyz",
+          "sha256": "eecceabfeaa4d0dfbb170d83ea06a4bbadcd70f9034b08393deb28b68130893c",
+          "atoms": {
+            "C": 2,
+            "H": 3,
+            "O": 2
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029638",
+            "source_sha256": "7da1c4d52fa42f22380045034058ace630e5ed304f0d892854942b1295d54bf0",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "Thermodynamics_benchmark/Thermochemistry_iter1/acetate/acetate_initial.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B18",
+      "title": "从名称优化氨",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://zenodo.org/records/17290519",
+        "https://cccbdb.nist.gov/exp2x.asp?casno=7664417"
+      ],
+      "original_inputs": [
+        {
+          "kind": "给模型的输入",
+          "locator": "分子名称 Ammonia，不提供优化后坐标。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "abee1770cae5c8a109a914bf9dcab6e5adfd5d6f54925253c0cbace9e0519e11",
+      "distributed_inputs": []
+    },
+    {
+      "id": "B19",
+      "title": "甲酸两类碳氧键的长度",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://doi.org/10.5683/SP3/RDSOEA",
+        "https://arxiv.org/abs/2602.04850v3",
+        "https://borealisdata.ca/api/access/datafile/1029636"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B19_formic_acid.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://borealisdata.ca/api/access/datafile/1029636",
+          "locator": "Kinetics_benchmark/Transition_State_Methods_iter1/initial_structures/formic_acid_dimer_reactant.xyz",
+          "sha256": "80694b4d5a9e7c9cc8ac52fb1b5d1b3e8821af845c9ff0dffc4a4a6c67c5f6e4",
+          "source_sha256": "299453b9c46939679ca0997423e54fbaeb507bc21d5c15cdfbe3a3f220697207",
+          "source_atom_indices_1based": [
+            1,
+            2,
+            3,
+            7,
+            8
+          ]
+        }
+      ],
+      "source_archive_members": [
+        "Kinetics_benchmark/Transition_State_Methods_iter1/initial_structures/formic_acid_dimer_reactant.xyz"
+      ],
+      "prompt_sha256": "ed36e37bdd127efd82314df48aba31a7924ab5bda4bc95cd47fc14295f61a6b4",
+      "distributed_inputs": [
+        {
+          "path": "B19/input/B19_formic_acid.xyz",
+          "sha256": "80694b4d5a9e7c9cc8ac52fb1b5d1b3e8821af845c9ff0dffc4a4a6c67c5f6e4",
+          "atoms": {
+            "C": 1,
+            "H": 2,
+            "O": 2
+          },
+          "provenance": {
+            "url": "https://borealisdata.ca/api/access/datafile/1029636",
+            "locator": "Kinetics_benchmark/Transition_State_Methods_iter1/initial_structures/formic_acid_dimer_reactant.xyz",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B20",
+      "title": "乙腈的永久偶极矩",
+      "batch": 2,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://cccbdb.nist.gov/exp2x.asp?casno=75058"
+      ],
+      "original_inputs": [
+        {
+          "kind": "固定坐标",
+          "url": "https://cccbdb.nist.gov/exp2x.asp?casno=75058",
+          "locator": "实验 Cartesian Coordinates，保留方向和原子次序。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "a5b6fe41c624523aaa20c040ae8359c3a2a8080842c3dfad3a3d90f58b610bf3",
+      "distributed_inputs": [
+        {
+          "path": "B20/input/B20_CH3CN.xyz",
+          "sha256": "b0e315f63f68944e4d73d30684fea7a4f43d1d1d9445228864140a22f36c4f0d",
+          "atoms": {
+            "C": 2,
+            "H": 3,
+            "N": 1
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/exp2x.asp?casno=75058",
+            "section": "Geometric Data > Cartesians",
+            "sha256_coordinate_table_tsv": "504566aa3788d48fc8b79c706f2c57e50891087af24de2dbd8b743a7b69ba7d1",
+            "transformation": "Preserved the order, signs and literal decimal tokens of the NIST experimental x/y/z table. Removed 1-based index suffixes from atom labels. Added XYZ atom count and unit-only comment. No rotation, centering, rounding or unit conversion."
+          }
+        }
+      ]
+    },
+    {
+      "id": "B21",
+      "title": "氯甲烷的永久偶极矩",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://doi.org/10.5683/SP3/RDSOEA",
+        "https://arxiv.org/abs/2602.04850v3",
+        "https://borealisdata.ca/api/access/datafile/1029636"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B21_chloromethane.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://borealisdata.ca/api/access/datafile/1029636",
+          "locator": "Kinetics_benchmark/Reaction_Mechanisms_iter5/CH3Cl_initial.xyz",
+          "sha256": "833e0011b8fee61a93b274134961cbbd051d45a80ee516583066ba7f60fa432f",
+          "source_sha256": "833e0011b8fee61a93b274134961cbbd051d45a80ee516583066ba7f60fa432f"
+        }
+      ],
+      "source_archive_members": [
+        "Kinetics_benchmark/Reaction_Mechanisms_iter5/CH3Cl_initial.xyz"
+      ],
+      "prompt_sha256": "4f9ab6e457c296b74c656b399f73bceac82b240fb30b01de5b17ab67e1517b4d",
+      "distributed_inputs": [
+        {
+          "path": "B21/input/B21_chloromethane.xyz",
+          "sha256": "833e0011b8fee61a93b274134961cbbd051d45a80ee516583066ba7f60fa432f",
+          "atoms": {
+            "C": 1,
+            "Cl": 1,
+            "H": 3
+          },
+          "provenance": {
+            "url": "https://borealisdata.ca/api/access/datafile/1029636",
+            "locator": "Kinetics_benchmark/Reaction_Mechanisms_iter5/CH3Cl_initial.xyz",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B22",
+      "title": "乙醇→二甲醚",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "E24",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/E24/struc.xyz"
+        },
+        {
+          "component": "P24",
+          "coefficient": 1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/P24/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "a7c12552829eef25b727c4d622aba3e25d2278bd9a1058892bc8264a7361ed18",
+      "distributed_inputs": [
+        {
+          "path": "B22/input/dimethyl_ether.xyz",
+          "sha256": "3efb609320fcdb0b782b79f6783e3b4f95a70c1dbbd9d68c01515f7828e9064d",
+          "atoms": {
+            "C": 2,
+            "H": 6,
+            "O": 1
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/P24/struc.xyz",
+            "source_sha256": "ef3f4800a0b487ca41edf5b6de4056217c78bbc51d00c0b8064fd63c83ae7172",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "P24"
+          }
+        },
+        {
+          "path": "B22/input/ethanol.xyz",
+          "sha256": "fba6f74af09243edffc8b13da36642ab7bf9f3565d77d51829c2349fb397cd3d",
+          "atoms": {
+            "C": 2,
+            "H": 6,
+            "O": 1
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/E24/struc.xyz",
+            "source_sha256": "fd4d950d5cc97ba469d3860562c2404ad08cd6ffa78cb69bb708b8a569dccd23",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "E24"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B23",
+      "title": "一氧化碳的平衡键长",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://cccbdb.nist.gov/expgeom2x.asp?casno=630080&charge=0"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B23_CO.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=630080&charge=0",
+          "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+          "sha256": "86d4ebcf0a10e9bf46008670ecc87981749803a639b647e95fabb03fc79fccc8"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "013ddf4f83301fce02aa069513297f092ef4f1086ea8a23a6111005ec671aec0",
+      "distributed_inputs": [
+        {
+          "path": "B23/input/B23_CO.xyz",
+          "sha256": "86d4ebcf0a10e9bf46008670ecc87981749803a639b647e95fabb03fc79fccc8",
+          "atoms": {
+            "C": 1,
+            "O": 1
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=630080&charge=0",
+            "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B24",
+      "title": "水二聚体解离",
+      "batch": 1,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "02",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/02/struc.xyz"
+        },
+        {
+          "component": "02a",
+          "coefficient": 2,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/02a/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "872bb5578492882b34091da96b35c3ea249ee7cf64e739aa3af7d48d5d20adf1",
+      "distributed_inputs": [
+        {
+          "path": "B24/input/water_dimer.xyz",
+          "sha256": "cb9cf846ebbe6d3581780e60dd64a5bbdfb8cbf945e4cfd445f11c2db4207b9a",
+          "atoms": {
+            "H": 4,
+            "O": 2
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/02/struc.xyz",
+            "source_sha256": "e7912b497bf5a7c45a62a2aacc7efbddf31909339b5d6b30a3f32c330acb01f3",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "02"
+          }
+        },
+        {
+          "path": "B24/input/water_monomer.xyz",
+          "sha256": "4ded3cece642cc91816bcbacad1bd97b8fa09bf956ce439a4edb45bf29e32916",
+          "atoms": {
+            "H": 2,
+            "O": 1
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/02a/struc.xyz",
+            "source_sha256": "3ff7c46e9495b4f0d62f8d01bf4503f27f192307ff877c7f2e555123098443fd",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "02a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B25",
+      "title": "氯化氢的伸缩振动与零点能",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://cccbdb.nist.gov/expgeom2x.asp?casno=7647010&charge=0",
+        "https://cccbdb.nist.gov/expdiatomicsx.asp"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B25_HCl.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=7647010&charge=0",
+          "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+          "sha256": "2e0073c43d87bcc063a762149493ba257842079b6a5de87d7dc1bf798f4a21b2"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "0833f39daab864584ef676d6b36ca1314881bc98214718bd6d65522296215fc1",
+      "distributed_inputs": [
+        {
+          "path": "B25/input/B25_HCl.xyz",
+          "sha256": "2e0073c43d87bcc063a762149493ba257842079b6a5de87d7dc1bf798f4a21b2",
+          "atoms": {
+            "Cl": 1,
+            "H": 1
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=7647010&charge=0",
+            "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B26",
+      "title": "正戊烷两种构象的能差",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "P_TT",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/P_TT/struc.xyz"
+        },
+        {
+          "component": "P_TG",
+          "coefficient": 1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/P_TG/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "00ec8cc85a8cc40b7d1c315608236f45eac02506f7c539d2a1073bba5172b0fe",
+      "distributed_inputs": [
+        {
+          "path": "B26/input/pentane_TG.xyz",
+          "sha256": "8d56b6d46a77f7a3241f3975c467797a19a34af2a249b781b11e8694c2b62fce",
+          "atoms": {
+            "C": 5,
+            "H": 12
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/P_TG/struc.xyz",
+            "source_sha256": "7ae9e84ac979bd09f1a01266da1064eb126093bedad24a871ed91bcf2dad8593",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "P_TG"
+          }
+        },
+        {
+          "path": "B26/input/pentane_TT.xyz",
+          "sha256": "98363a312bc415d1b5e88628ad919b6f4e1f0adb35678d78a42645fbc76c2c2b",
+          "atoms": {
+            "C": 5,
+            "H": 12
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ACONF/P_TT/struc.xyz",
+            "source_sha256": "0edacf78ac9bd644ef954a3330dc656ede7249d73cf854a255802cabeb0e0ce0",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "P_TT"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B27",
+      "title": "乙酸与三水团簇的固定几何相互作用能",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://arxiv.org/pdf/2602.04850v3#page=29",
+        "https://doi.org/10.5683/SP3/RDSOEA"
+      ],
+      "original_inputs": [
+        {
+          "locator": "使用给定的乙酸三水合团簇，按片段划分乙酸与水三聚体，保持原子坐标不变。",
+          "url": "https://borealisdata.ca/api/access/datafile/1029638"
+        }
+      ],
+      "source_archive_members": [
+        "Thermodynamics_benchmark/Solvation_iter1/AcOH_3H2O/AcOH_3H2O_initial.xyz"
+      ],
+      "prompt_sha256": "3bac73959f0449ac48b3c2dddac2d50ea249cf6070e7d9ff0d060c1d4661eb64",
+      "distributed_inputs": [
+        {
+          "path": "B27/input/acetic_acid_3water.xyz",
+          "sha256": "cf7abf4d3171a91f3231da94771bc36b9ab4b78fc15b5401802911bbb827e8bf",
+          "atoms": {
+            "C": 2,
+            "H": 10,
+            "O": 5
+          },
+          "provenance": {
+            "source_url": "https://borealisdata.ca/api/access/datafile/1029638",
+            "source_sha256": "ae2a6016f8d62624e7f9713d55f2a8d0ab7720a2799f9f70b0050820bd014517",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "archive_member": "Thermodynamics_benchmark/Solvation_iter1/AcOH_3H2O/AcOH_3H2O_initial.xyz"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B28",
+      "title": "二氧化碳的偶极抵消",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://cccbdb.nist.gov/exp2x.asp?casno=124389"
+      ],
+      "original_inputs": [
+        {
+          "kind": "固定坐标",
+          "url": "https://cccbdb.nist.gov/exp2x.asp?casno=124389",
+          "locator": "实验 Cartesian Coordinates，保留方向和原子次序。"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "c696026f38d296d73846a77006266b8a8916a013ca574d554d2a0a230bd1c69a",
+      "distributed_inputs": [
+        {
+          "path": "B28/input/B28_CO2.xyz",
+          "sha256": "8ccca04eda547bfc68a63edb8a51222bb8acab6f0f31479fec599af27075469c",
+          "atoms": {
+            "C": 1,
+            "O": 2
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/exp2x.asp?casno=124389",
+            "section": "Geometric Data > Cartesians",
+            "sha256_coordinate_table_tsv": "656c8db36ab17f64b4151db4515276ca7377aad5f257f716fa7737fd440fe1a0",
+            "transformation": "Preserved the order, signs and literal decimal tokens of the NIST experimental x/y/z table. Removed 1-based index suffixes from atom labels. Added XYZ atom count and unit-only comment. No rotation, centering, rounding or unit conversion."
+          }
+        }
+      ]
+    },
+    {
+      "id": "B29",
+      "title": "乙炔的碳碳键与碳氢键长",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://cccbdb.nist.gov/expgeom2x.asp?casno=74862&charge=0"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B29_C2H2.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=74862&charge=0",
+          "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+          "sha256": "818baf801b632a982c71ad2eefa287ceb4741850103a310e2c08cdac894ab75d"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "1ebbc09b7dd8d45547e9805cd8c682ad76f02f8ec236aea754316f8920d959b3",
+      "distributed_inputs": [
+        {
+          "path": "B29/input/B29_C2H2.xyz",
+          "sha256": "818baf801b632a982c71ad2eefa287ceb4741850103a310e2c08cdac894ab75d",
+          "atoms": {
+            "C": 2,
+            "H": 2
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=74862&charge=0",
+            "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B30",
+      "title": "丙烯→环丙烷",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "E3",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/E3/struc.xyz"
+        },
+        {
+          "component": "P3",
+          "coefficient": 1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/P3/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "f31dbfff110ebe1a98f4c6e340914f51dd8dd8c184cf7f56bb2e2a6d3d84178c",
+      "distributed_inputs": [
+        {
+          "path": "B30/input/cyclopropane.xyz",
+          "sha256": "440a4a1f1673eefd5a92a1b738ae4a6f5bc4159a1ca5492218db43a6d3b84c6f",
+          "atoms": {
+            "C": 3,
+            "H": 6
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/P3/struc.xyz",
+            "source_sha256": "59f53354b2c40b4510c9841b34d56da502786a35d489a73a4e614ef7ad2d77dd",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "P3"
+          }
+        },
+        {
+          "path": "B30/input/propene.xyz",
+          "sha256": "7ec556e9c2f5141cba6289a48851412cc6ae2ec6c326a3cff83b60d101d0fd5b",
+          "atoms": {
+            "C": 3,
+            "H": 6
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/ISO34/E3/struc.xyz",
+            "source_sha256": "7c1f290ee64a4e84037ee2c9764811363aa648550e19c6d3a2f85d5ddd43b9eb",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "E3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B31",
+      "title": "二氧化硫的弯曲振动",
+      "batch": 2,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://cccbdb.nist.gov/expgeom2x.asp?casno=7446095&charge=0",
+        "https://cccbdb.nist.gov/exptriatomicsx.asp"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B31_SO2.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=7446095&charge=0",
+          "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+          "sha256": "3439d94ccb1009303b285c464b6c1eba5b0046c4451c360c01c2d28b5408a827"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "3947714a7cfd726b2653a18016129972557fbf96ea667186fbd11f400434ca5b",
+      "distributed_inputs": [
+        {
+          "path": "B31/input/B31_SO2.xyz",
+          "sha256": "3439d94ccb1009303b285c464b6c1eba5b0046c4451c360c01c2d28b5408a827",
+          "atoms": {
+            "O": 2,
+            "S": 1
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=7446095&charge=0",
+            "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B32",
+      "title": "16 原子有机分子的极小点验证",
+      "batch": 2,
+      "repetitions_per_agent": 3,
+      "source_urls": [
+        "https://huggingface.co/datasets/apodex/FrontierChallenge/blob/6306f5d07fcd23c911242a36c6c923e9b2ad19bf/tasks/task_199_b3lyp_opt_freq_minimum/instruction.md",
+        "https://huggingface.co/datasets/apodex/FrontierChallenge"
+      ],
+      "original_inputs": [
+        {
+          "url": "https://huggingface.co/datasets/apodex/FrontierChallenge/blob/6306f5d07fcd23c911242a36c6c923e9b2ad19bf/tasks/task_199_b3lyp_opt_freq_minimum/environment/data/mol_start.xyz",
+          "locator": "mol_start.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "789bd2eb88c79f99fe016a7553a48a311778a54836c0efae5ca0b13fd9167cfe",
+      "distributed_inputs": [
+        {
+          "path": "B32/input/mol_start.xyz",
+          "sha256": "e699510e00cfb762757f55fbcca1b41babb24e4103d8e4f551f8407c24317214",
+          "atoms": {
+            "C": 4,
+            "H": 10,
+            "O": 2
+          },
+          "provenance": {
+            "url": "https://huggingface.co/datasets/apodex/FrontierChallenge/resolve/6306f5d07fcd23c911242a36c6c923e9b2ad19bf/tasks/task_199_b3lyp_opt_freq_minimum/environment/data/mol_start.xyz",
+            "git_blob_sha1": "499001f4eaf1dcbd40d26155232791186148aa78",
+            "transformation": "Exact upstream bytes. Original XYZ keeps its blank comment. Original statement contains task instructions only."
+          }
+        },
+        {
+          "path": "B32/upstream-instruction.md",
+          "sha256": "e9c1c862501b6934e100c72494da3d4d45ce30fe4a5739cd3f38ef941d31b0e7",
+          "provenance": {
+            "url": "https://huggingface.co/datasets/apodex/FrontierChallenge/resolve/6306f5d07fcd23c911242a36c6c923e9b2ad19bf/tasks/task_199_b3lyp_opt_freq_minimum/instruction.md",
+            "git_blob_sha1": "ba6a952ca7181d1c6998f8c3b7af8d2fb7a9f1ab",
+            "transformation": "Exact upstream bytes. Original XYZ keeps its blank comment. Original statement contains task instructions only."
+          }
+        }
+      ]
+    },
+    {
+      "id": "B33",
+      "title": "硫化氢的平衡键角",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://cccbdb.nist.gov/expgeom2x.asp?casno=7783064&charge=0"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B33_H2S.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=7783064&charge=0",
+          "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+          "sha256": "829c3e9afcf85935d595d6ac144b478e409ebb204b6e628b1876efde574d57ae"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "527243f51a2c29d2587ae807716dff8b063e82426120cf7eb12b59846124f735",
+      "distributed_inputs": [
+        {
+          "path": "B33/input/B33_H2S.xyz",
+          "sha256": "829c3e9afcf85935d595d6ac144b478e409ebb204b6e628b1876efde574d57ae",
+          "atoms": {
+            "H": 2,
+            "S": 1
+          },
+          "provenance": {
+            "url": "https://cccbdb.nist.gov/expgeom2x.asp?casno=7783064&charge=0",
+            "locator": "Experimental Cartesian Coordinates，按表中顺序保留原子和坐标。",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B34",
+      "title": "乙烯二聚体解离",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://github.com/grimme-lab/GMTKN55/tree/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22",
+        "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/.res"
+      ],
+      "original_inputs": [
+        {
+          "component": "09",
+          "coefficient": -1,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/09/struc.xyz"
+        },
+        {
+          "component": "09a",
+          "coefficient": 2,
+          "url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/09a/struc.xyz"
+        }
+      ],
+      "source_archive_members": [],
+      "prompt_sha256": "e754bd3b86798e453c6438157ecec4d1933066057d35e85a451e69ccabc5305b",
+      "distributed_inputs": [
+        {
+          "path": "B34/input/ethene_dimer.xyz",
+          "sha256": "49545675bf0faf56eac80af847b0863d3262c0e1b4001d3192f5c167f44e3466",
+          "atoms": {
+            "C": 4,
+            "H": 8
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/09/struc.xyz",
+            "source_sha256": "6e0b89183d29c69675725e2f3b27acd6327693c4f6de6d7ebb8bcedefe164eaa",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "09"
+          }
+        },
+        {
+          "path": "B34/input/ethene_monomer.xyz",
+          "sha256": "2220ff0c75aa507409e60427cad823e6d44c1305a798eea73516fe29407f7eda",
+          "atoms": {
+            "C": 2,
+            "H": 4
+          },
+          "provenance": {
+            "source_url": "https://raw.githubusercontent.com/grimme-lab/GMTKN55/ccabc16c8c4677fc60c19870ae96ac25405844a2/S22/09a/struc.xyz",
+            "source_sha256": "5cdfbb547e91386853b06d5d1e40a05d8b533f9f2d868a5e5955e2a3f6d281f3",
+            "coordinate_transformation": "none; source axis orientation, atom order and coordinate strings preserved",
+            "component": "09a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B35",
+      "title": "四甲基硅烷的原子电荷",
+      "batch": 1,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://doi.org/10.5683/SP3/RDSOEA",
+        "https://arxiv.org/abs/2602.04850v3",
+        "https://borealisdata.ca/api/access/datafile/1029637"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B35_tetramethylsilane.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://borealisdata.ca/api/access/datafile/1029637",
+          "locator": "spectroscopy_benchmark/NMR_and_Magnetic_properties_iter1/initial_geometries/TMS_initial.xyz",
+          "sha256": "e7b29dbc47a7b47b9cad72508dd824a37744ff34033692325e70f15c46be244d",
+          "source_sha256": "e7b29dbc47a7b47b9cad72508dd824a37744ff34033692325e70f15c46be244d"
+        }
+      ],
+      "source_archive_members": [
+        "spectroscopy_benchmark/NMR_and_Magnetic_properties_iter1/initial_geometries/TMS_initial.xyz"
+      ],
+      "prompt_sha256": "ea22e5bf0098dd31449577d535377a0cf5ecb6027acd5beabef847cb87957b84",
+      "distributed_inputs": [
+        {
+          "path": "B35/input/B35_tetramethylsilane.xyz",
+          "sha256": "e7b29dbc47a7b47b9cad72508dd824a37744ff34033692325e70f15c46be244d",
+          "atoms": {
+            "C": 4,
+            "H": 12,
+            "Si": 1
+          },
+          "provenance": {
+            "url": "https://borealisdata.ca/api/access/datafile/1029637",
+            "locator": "spectroscopy_benchmark/NMR_and_Magnetic_properties_iter1/initial_geometries/TMS_initial.xyz",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    },
+    {
+      "id": "B36",
+      "title": "五氟苯的前线轨道能隙",
+      "batch": 2,
+      "repetitions_per_agent": 1,
+      "source_urls": [
+        "https://doi.org/10.5683/SP3/RDSOEA",
+        "https://arxiv.org/abs/2602.04850v3",
+        "https://borealisdata.ca/api/access/datafile/1029637"
+      ],
+      "original_inputs": [
+        {
+          "file": "inputs/B36_pentafluorobenzene.xyz",
+          "kind": "起始几何（XYZ，Å）",
+          "url": "https://borealisdata.ca/api/access/datafile/1029637",
+          "locator": "spectroscopy_benchmark/NMR_and_Magnetic_properties_iter1/initial_geometries/pentafluorobenzene_initial.xyz",
+          "sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797",
+          "source_sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797"
+        }
+      ],
+      "source_archive_members": [
+        "spectroscopy_benchmark/NMR_and_Magnetic_properties_iter1/initial_geometries/pentafluorobenzene_initial.xyz"
+      ],
+      "prompt_sha256": "fe52a2c844f05998e3dbc76791a1521324c6112b05eff312c5b4280cd8c4adae",
+      "distributed_inputs": [
+        {
+          "path": "B36/input/B36_pentafluorobenzene.xyz",
+          "sha256": "26b7ffe4f0af689c2ddc00b4b5aa7eb36f13f63f395a4d2d75b4a0d6464e0797",
+          "atoms": {
+            "C": 6,
+            "F": 5,
+            "H": 1
+          },
+          "provenance": {
+            "url": "https://borealisdata.ca/api/access/datafile/1029637",
+            "locator": "spectroscopy_benchmark/NMR_and_Magnetic_properties_iter1/initial_geometries/pentafluorobenzene_initial.xyz",
+            "transform": "原题包中已核对 SHA-256 的 XYZ 原样分发"
+          }
+        }
+      ]
+    }
+  ]
+}
