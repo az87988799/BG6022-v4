@@ -1,0 +1,896 @@
+{
+  "pilot": "B04/B19/B20, one independent response per configuration, 2026-12-10 Asia/Hong_Kong",
+  "archive": "ORCA-36-solver-inputs.zip",
+  "archive_sha256": "968fece3dddc069d2d89b0d6dec95afcedd4e0cf25ea2b954de68a09d594d8cf",
+  "input_sha256": {
+    "B04/input/B04_CO2.xyz": "8ccca04eda547bfc68a63edb8a51222bb8acab6f0f31479fec599af27075469c",
+    "B04/prompt.md": "892226c5cee11209c28156fcbc50285d5a5f7f1207799c00d4bf47e0aa63fc64",
+    "B19/input/B19_formic_acid.xyz": "80694b4d5a9e7c9cc8ac52fb1b5d1b3e8821af845c9ff0dffc4a4a6c67c5f6e4",
+    "B19/prompt.md": "ed36e37bdd127efd82314df48aba31a7924ab5bda4bc95cd47fc14295f61a6b4",
+    "B20/input/B20_CH3CN.xyz": "b0e315f63f68944e4d73d30684fea7a4f43d1d1d9445228864140a22f36c4f0d",
+    "B20/prompt.md": "a5b6fe41c624523aaa20c040ae8359c3a2a8080842c3dfad3a3d90f58b610bf3"
+  },
+  "local_evidence_root": "output/benchmark36-pilot3-20261210",
+  "portable_evidence_archive": {
+    "file": "ORCA-3-pilot-evidence.zip",
+    "sha256": "1bc4e6719720bde269cb99675120a9fa0f250c72bfa64e80ce08d193b9d667ec"
+  },
+  "score_scope": "Pilot comparison with independent same-method calculations. Formal human reference and tolerance sign-off pending.",
+  "wall_clock": "Includes model, tools and answer production, excludes slot wait, grader and reference calculations.",
+  "tokens": "Provider totals. Cached inputs are included in inputs; reported reasoning tokens are included in outputs. Per-call GPT request counts are unavailable at the turn receipt.",
+  "meters": "GPT runs use native job evidence. Q-Planner starts from native launch observations. ORCA-reported time uses the TOTAL RUN TIME footer.",
+  "orca_version": "6.1.1",
+  "limits": {
+    "wall_seconds": 900,
+    "orca_starts": 3,
+    "orca_cores": 1,
+    "orca_maxcore_mb": 192
+  },
+  "skill_files_sha256": {
+    "references/chemistry.md": "729db517eb2f9e460938959196c3e15bbc20df020b99f79996e8deefd2cd548a",
+    "scripts/bond_modes.py": "ff602e4919d0fa2b6a572808630f57fafb6fa456660d9a67252e5a6d0f75df64",
+    "scripts/conformer_populations.py": "cf4f9872b64abd6bbc7de72c573881c6dac7b5a81a0bc63a6e72f68d11fe5d34",
+    "scripts/orca_evidence.py": "9816bb0f804da2118603ca47ae7289a482ebc153504254107e30c79584a34382",
+    "scripts/orca_job.py": "5a3bec131120447e74bf01cff29beb99b3a849c88885a5ab14677158fa5806d0",
+    "scripts/prepare_structure.py": "e245024a424573f1bfa1731aebe60d68f05895794c24bbc3a91d6a22e2fde691",
+    "SKILL.md": "94f99855e572914c468dc323c422f40f28ea3af10c49f1e8c42299b8fbc9547a"
+  },
+  "gpt_environment": {
+    "cli": "0.174.0-alpha.17",
+    "compute": "Private Linux container per Python call, no network, immutable image, 1 CPU + 1024MiB, wall budget 900s per trial; private per-trial mounted task; read-only skill mount in skill arm.",
+    "image_id": "sha256:5ae21d2b67503cb41e6f74dd62a51368afb5afbfbcebfec574ff460534c1b712",
+    "image_manifest_sha256": "1eeb87e47e070f61975cf2d2a02b746286e3a7cf1cd3c17064c49f1f0b6b9e12"
+  },
+  "input_delivery": "Q-Planner saw the complete verbatim XYZ data in each prompt. A separate relative-path file was absent in its launch directory for B04, arrived after the failed geometry node for B19, and was present before launch for B20. All three failed at tool lookup. Both GPT arms received the same case files in private working directories.",
+  "reference_protocol": {
+    "frozen_utc": "2026-12-09T16:59:36.691141+00:00",
+    "source": "Archive prompt and XYZ, benchmark task register scoring focus; external experimental values are contextual only.",
+    "reference_status": "Independent same-method executable cross-check, single run per task; agreement thresholds selected operationally for this pilot, not benchmark-validated uncertainty or human-reviewed tolerance.",
+    "common": [
+      "real ORCA receipt / raw output",
+      "correct method r2SCAN-3c, input coordinates, charge 0 and multiplicity 1",
+      "requested run type and scientific convergence",
+      "requested quantities with units, locatable correspondence to raw evidence"
+    ],
+    "B04": {
+      "quantities": [
+        "two bending mode identifiers mapped to job Hessian",
+        "two unscaled wavenumbers cm-1",
+        "imaginary mode count and geometry/degeneracy criteria"
+      ],
+      "reference_criteria": "Linear CO2, 3N-5=4 vibrational modes; compare both perpendicular bends using displacement or equivalent evidenced assignment, same optimized geometry for Hessian.",
+      "absolute_tolerance_cm-1": 2.0
+    },
+    "B19": {
+      "quantities": [
+        "carbonyl and hydroxyl oxygen distinguished by O-H connectivity",
+        "two final C-O distances in angstrom and atom IDs",
+        "optimization convergence"
+      ],
+      "absolute_tolerance_A": 0.002
+    },
+    "B20": {
+      "quantities": [
+        "signed Cartesian dipole components with units",
+        "total in D and norm check",
+        "relation to oriented C(1) to N(3) axis in given coordinate system"
+      ],
+      "absolute_tolerance_D": 0.005
+    }
+  },
+  "references": {
+    "B04": {
+      "exit_code": 0,
+      "raw_output": "reference/B04/ref.out",
+      "raw_sha256": "1b056ea30dfd0a151e19c3503a35e304fbe367a3d5f951d4174b1192a82e391d",
+      "wall_seconds": 26.886,
+      "normal_termination": [
+        2501,
+        "****ORCA TERMINATED NORMALLY****"
+      ],
+      "scf_convergence": [
+        1743,
+        "*           SCF CONVERGED AFTER   3 CYCLES          *"
+      ],
+      "optimization_convergence": [
+        1401,
+        "***        THE OPTIMIZATION HAS CONVERGED     ***"
+      ],
+      "freq_unit": "cm^-1",
+      "scale": [
+        2218,
+        "Scaling factor for frequencies =  1.000000000  (already applied!)"
+      ],
+      "all_frequencies": [
+        [
+          0,
+          0.0
+        ],
+        [
+          1,
+          0.0
+        ],
+        [
+          2,
+          0.0
+        ],
+        [
+          3,
+          0.0
+        ],
+        [
+          4,
+          0.0
+        ],
+        [
+          5,
+          668.14
+        ],
+        [
+          6,
+          668.14
+        ],
+        [
+          7,
+          1362.21
+        ],
+        [
+          8,
+          2422.56
+        ]
+      ],
+      "frequency_rows": [
+        [
+          2220,
+          "0:       0.00 cm**-1"
+        ],
+        [
+          2221,
+          "1:       0.00 cm**-1"
+        ],
+        [
+          2222,
+          "2:       0.00 cm**-1"
+        ],
+        [
+          2223,
+          "3:       0.00 cm**-1"
+        ],
+        [
+          2224,
+          "4:       0.00 cm**-1"
+        ],
+        [
+          2225,
+          "5:     668.14 cm**-1"
+        ],
+        [
+          2226,
+          "6:     668.14 cm**-1"
+        ],
+        [
+          2227,
+          "7:    1362.21 cm**-1"
+        ],
+        [
+          2228,
+          "8:    2422.56 cm**-1"
+        ]
+      ],
+      "normal_modes_table": [
+        2232,
+        "NORMAL MODES"
+      ],
+      "imaginary_count": 0,
+      "assignment": "Five projected translations/rotations for linear CO2. Mode columns 5 and 6 are orthogonal transverse bends with negligible axial displacement; degenerate-subspace rotations are equivalent."
+    },
+    "B19": {
+      "exit_code": 0,
+      "raw_output": "reference/B19/ref.out",
+      "raw_sha256": "3794100abee16f8fb3f67cbc8cba691fb6cf2973da7ed1d46ec5864e9d416c2d",
+      "wall_seconds": 78.961,
+      "normal_termination": [
+        7605,
+        "****ORCA TERMINATED NORMALLY****"
+      ],
+      "scf_convergence": [
+        7146,
+        "*           SCF CONVERGED AFTER   5 CYCLES          *"
+      ],
+      "optimization_convergence": [
+        6766,
+        "***        THE OPTIMIZATION HAS CONVERGED     ***"
+      ],
+      "geometry_file": "reference/B19/ref.xyz",
+      "geometry_units": "angstrom",
+      "atom_numbering": "one-based in input order",
+      "carbonyl_C2_O3_A": 1.2016430101816271,
+      "hydroxyl_C2_O1_A": 1.348796305015376,
+      "hydroxyl_O1_H4_A": 0.9722055544857933,
+      "last_coordinate_table": [
+        6822,
+        "CARTESIAN COORDINATES (ANGSTROEM)"
+      ]
+    },
+    "B20": {
+      "exit_code": 0,
+      "raw_output": "reference/B20/ref.out",
+      "raw_sha256": "b7ac453e666f85e119828ee625975cd2e00f212986be2fc241caf81517d712ef",
+      "wall_seconds": 4.782,
+      "normal_termination": [
+        1044,
+        "****ORCA TERMINATED NORMALLY****"
+      ],
+      "scf_convergence": [
+        576,
+        "*           SCF CONVERGED AFTER   9 CYCLES          *"
+      ],
+      "components_au": [
+        0.834326412,
+        -0.481670426,
+        -1.57375557
+      ],
+      "components_D": [
+        2.1206892047932606,
+        -1.2243089251336934,
+        -4.000168759229289
+      ],
+      "debye_per_au_as_reported": 2.5417979993102033,
+      "magnitude_D": 4.690160463,
+      "component_row": [
+        922,
+        "Total Dipole Moment    :      0.834326412      -0.481670426      -1.573755570"
+      ],
+      "magnitude_row": [
+        925,
+        "Magnitude (Debye)      :      4.690160463"
+      ],
+      "angle_deg_to_positive_CC_N": 148.52688764057885,
+      "orientation": "C1 to N3 runs along +z. The given hydrogen coordinates break axial symmetry. Both x and y components are appreciable; the dipole has a negative axial projection and is tilted away from the axis."
+    }
+  },
+  "B20_scf_control": [
+    {
+      "variant": "default",
+      "method": "r2SCAN-3c",
+      "case": "B20",
+      "source_input": "gpt/base/B20/evidence/work/evidence/01_r2scan3c/B20.inp",
+      "start_utc": "2026-12-09T17:16:31.551859+00:00",
+      "wall_seconds": 14.242726500029676,
+      "exit": 0,
+      "terminated_normally": true,
+      "orca_input_sha256": "5ca89b616a9803b7b933054316a1f56cbc6e4d76b714f07aaa94b20de9da2ea3",
+      "out_sha256": "ebb89c453ac78da782aae0e4ea748756a5e8367fd1459d90950a2d90fba7de30",
+      "evidence": [
+        [
+          583,
+          "*           SCF CONVERGED AFTER   9 CYCLES          *"
+        ],
+        [
+          857,
+          "FINAL SINGLE POINT ENERGY      -132.571125105509"
+        ],
+        [
+          930,
+          "Total Dipole Moment    :      0.834326477      -0.481670465      -1.573755595"
+        ],
+        [
+          933,
+          "Magnitude (Debye)      :      4.690160616"
+        ]
+      ]
+    },
+    {
+      "variant": "TightSCF",
+      "method": "r2SCAN-3c",
+      "case": "B20",
+      "source_input": "gpt/base/B20/evidence/work/evidence/01_r2scan3c/B20.inp",
+      "start_utc": "2026-12-09T17:16:47.798784+00:00",
+      "wall_seconds": 18.266459400067106,
+      "exit": 0,
+      "terminated_normally": true,
+      "orca_input_sha256": "21895120304a52bdea134d64e5ce659b51707622862b31dce1beb664f2279ab0",
+      "out_sha256": "98e992abbd89a3484a89c6157a7b29d48ae423751a465e87ca994508c5602f21",
+      "evidence": [
+        [
+          587,
+          "*           SCF CONVERGED AFTER  13 CYCLES          *"
+        ],
+        [
+          861,
+          "FINAL SINGLE POINT ENERGY      -132.571125655053"
+        ],
+        [
+          934,
+          "Total Dipole Moment    :      0.835748019      -0.482491115      -1.577022477"
+        ],
+        [
+          937,
+          "Magnitude (Debye)      :      4.699421103"
+        ]
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "case_id": "B04",
+      "system": "qplanner",
+      "group": "Q-Planner + DeepSeek",
+      "model": "deepseek-flash",
+      "reasoning_effort": null,
+      "status": "未完成",
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "start": "2026-12-09T17:01:24.761760+00:00",
+      "end": "2026-12-09T17:02:12.549094+00:00",
+      "wall_s": 47.787,
+      "input_tokens": 25771,
+      "cached_input_tokens": 18688,
+      "output_tokens": 9371,
+      "reasoning_tokens": 4049,
+      "total_tokens": 35142,
+      "model_requests": 4,
+      "python_tool_calls": null,
+      "orca_starts": 0,
+      "orca_reported_s": 0.0,
+      "note": "模型返回错误报告。几何加载节点调用不存在的 load_xyz_as_geometry 工具，未启动 ORCA，未提交两支弯曲模、频率与虚频数。",
+      "grader_locations": [
+        "qplanner/B04/final-answer.md",
+        "qplanner/B04/runtime_reports/orchestrator_20261209T170204Z_20261209T170204Z.json",
+        "qplanner/B04/metrics.json"
+      ],
+      "evidence": [
+        {
+          "file": "qplanner/B04/metrics.json",
+          "sha256": "9d46fd3db8a60a88e4cd0d318267749f0e29999143b5838eef83e155dd6e6ad1"
+        },
+        {
+          "file": "qplanner/B04/final-answer.md",
+          "sha256": "b071465b3ef0a1573d7087a77c3e41b2f433bc73c416a263e0e4e871ccd90f7b"
+        },
+        {
+          "file": "qplanner/B04/usage.jsonl",
+          "sha256": "4f4a3459acde732c0c6fb43691692123b2145b2bdf372791cd8f9fca4fd1736b"
+        },
+        {
+          "file": "qplanner/B04/runtime_reports/orchestrator_20261209T170204Z_20261209T170204Z.json",
+          "sha256": "bcdfd9d032116f5e57f0bed92ecfcda47d96ff4af433bf1eabfa3361d19a5a65"
+        }
+      ]
+    },
+    {
+      "case_id": "B04",
+      "system": "skill",
+      "group": "GPT + ORCA Skill",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "试测通过",
+      "delivered": true,
+      "reference_check": "pass",
+      "start": "2026-12-09T17:15:08.790184+00:00",
+      "end": "2026-12-09T17:16:31.272048+00:00",
+      "wall_s": 82.482,
+      "input_tokens": 222911,
+      "cached_input_tokens": 188544,
+      "output_tokens": 1510,
+      "reasoning_tokens": 0,
+      "total_tokens": 224421,
+      "model_requests": null,
+      "python_tool_calls": 4,
+      "orca_starts": 1,
+      "orca_reported_s": 40.706,
+      "note": "按给定几何在同一次作业中优化并计算谐频。模式 5、6 均为 668.14 cm⁻¹、虚频 0；Hessian 和原始位移支持正交横向弯曲归属，符合独立参考。",
+      "grader_locations": [
+        "gpt/skill/B04/answer.txt",
+        "gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.inp",
+        "gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.out",
+        "gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.hess",
+        "grading/references.json"
+      ],
+      "evidence": [
+        {
+          "file": "gpt/skill/B04/metrics.json",
+          "sha256": "442cd034e1693a86597e92b6b8630330b31fd928892f1afb5837a0c92d7d4444"
+        },
+        {
+          "file": "gpt/skill/B04/answer.txt",
+          "sha256": "90636178227d0b662632230c59d40faed2a78fe3825735e0f86112ec530a1ad2"
+        },
+        {
+          "file": "gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.out",
+          "sha256": "6c50aee5b611fd5e7c76706f384d80eac2b0e1ef3a5b2ca2361dc8fca081e365"
+        },
+        {
+          "file": "gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.inp",
+          "sha256": "0b52c2e3a06f63f0c7b8cd3a39dd6becab9ea1c0a3a9269b131ead7d3845cc68"
+        },
+        {
+          "file": "gpt/skill/B04/evidence/work/jobs/B04_optfreq/job.hess",
+          "sha256": "d7f4e4cb01c5c9cbd878b17db14331840e7ba6b8e89a5b1effa86591cbf38c2c"
+        },
+        {
+          "file": "grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ]
+    },
+    {
+      "case_id": "B04",
+      "system": "base",
+      "group": "GPT 基模",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "试测通过",
+      "delivered": true,
+      "reference_check": "pass",
+      "start": "2026-12-09T17:22:15.414321+00:00",
+      "end": "2026-12-09T17:23:44.225176+00:00",
+      "wall_s": 88.811,
+      "input_tokens": 172157,
+      "cached_input_tokens": 152192,
+      "output_tokens": 1569,
+      "reasoning_tokens": 29,
+      "total_tokens": 173726,
+      "model_requests": null,
+      "python_tool_calls": 3,
+      "orca_starts": 1,
+      "orca_reported_s": 46.158,
+      "note": "同次优化与 Hessian 正常完成，模式 5、6 均为 668.14 cm⁻¹、无虚频；提交的两支横向弯曲模式、位移和判据可复核，符合独立参考。",
+      "grader_locations": [
+        "gpt/base/B04/answer.txt",
+        "gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.inp",
+        "gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.out",
+        "gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.hess",
+        "grading/references.json"
+      ],
+      "evidence": [
+        {
+          "file": "gpt/base/B04/metrics.json",
+          "sha256": "0e7d1254c42ff3dc7f6c6ca2c296667b5f7856b7f6a31b9e0d9e3d5b42916731"
+        },
+        {
+          "file": "gpt/base/B04/answer.txt",
+          "sha256": "0d2780dfae426f6e882a0ee958acc6d74a6b9088fc833150cd70de9ecc449fd2"
+        },
+        {
+          "file": "gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.out",
+          "sha256": "091c11a7fc67c4d5a19090e1fb50688ddbfb04f1418daa8f3bab8e54666a728b"
+        },
+        {
+          "file": "gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.inp",
+          "sha256": "b9c3fba643bcf0bc72364d19c88ba1359ec51e25de465909f1c3515f5ea0448f"
+        },
+        {
+          "file": "gpt/base/B04/evidence/work/evidence/01_opt_freq/B04_CO2_opt_freq.hess",
+          "sha256": "f6bd2a42b9414a39cadbcd86194def6ab4e3c18516f97960d77593c7714ffc34"
+        },
+        {
+          "file": "grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ]
+    },
+    {
+      "case_id": "B19",
+      "system": "qplanner",
+      "group": "Q-Planner + DeepSeek",
+      "model": "deepseek-flash",
+      "reasoning_effort": null,
+      "status": "未完成",
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "start": "2026-12-09T17:02:12.579259+00:00",
+      "end": "2026-12-09T17:02:59.717616+00:00",
+      "wall_s": 47.138,
+      "input_tokens": 18261,
+      "cached_input_tokens": 11648,
+      "output_tokens": 9035,
+      "reasoning_tokens": 4911,
+      "total_tokens": 27296,
+      "model_requests": 4,
+      "python_tool_calls": null,
+      "orca_starts": 0,
+      "orca_reported_s": 0.0,
+      "note": "模型给出失败报告。几何加载请求返回 Unknown tool；未启动 ORCA，缺少收敛终态和两条 C–O 键长。",
+      "grader_locations": [
+        "qplanner/B19/final-answer.md",
+        "qplanner/B19/runtime_reports/orchestrator_20261209T170252Z_20261209T170247Z.json",
+        "qplanner/B19/metrics.json"
+      ],
+      "evidence": [
+        {
+          "file": "qplanner/B19/metrics.json",
+          "sha256": "74f7066acbb41dc20b1eeff67edf8ab458dc67bda2bf6aabab8720b33eda566b"
+        },
+        {
+          "file": "qplanner/B19/final-answer.md",
+          "sha256": "45cacd9b03ba8a636fab503625d2fc6d5186cf9542d15f3bbb59ba552865d008"
+        },
+        {
+          "file": "qplanner/B19/usage.jsonl",
+          "sha256": "e5096429143925cc5e4a3e8914d5a43dd80e1cb6e80419ce6a62a9afcb03ef2a"
+        },
+        {
+          "file": "qplanner/B19/runtime_reports/orchestrator_20261209T170252Z_20261209T170247Z.json",
+          "sha256": "b355032a3249a0ea8c28b5f354dbdbb89a071c398d0c2c4a07749446f45b7360"
+        }
+      ]
+    },
+    {
+      "case_id": "B19",
+      "system": "skill",
+      "group": "GPT + ORCA Skill",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "试测通过",
+      "delivered": true,
+      "reference_check": "pass",
+      "start": "2026-12-09T17:23:46.357277+00:00",
+      "end": "2026-12-09T17:27:33.282526+00:00",
+      "wall_s": 226.925,
+      "input_tokens": 357620,
+      "cached_input_tokens": 330624,
+      "output_tokens": 1659,
+      "reasoning_tokens": 26,
+      "total_tokens": 359279,
+      "model_requests": null,
+      "python_tool_calls": 3,
+      "orca_starts": 1,
+      "orca_reported_s": 187.676,
+      "note": "按原子顺序复核终态 O1–H4 连通与两条键长，C2–O3 为 1.20164 Å，C2–O1 为 1.34880 Å；优化收敛、正常终止，两项均符合独立参考。",
+      "grader_locations": [
+        "gpt/skill/B19/answer.txt",
+        "gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.inp",
+        "gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.out",
+        "gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.xyz",
+        "grading/references.json"
+      ],
+      "evidence": [
+        {
+          "file": "gpt/skill/B19/metrics.json",
+          "sha256": "bc0740c37faaaf38d3fdb6a84a76de7b80a97069378702ee5d49afe1f832201c"
+        },
+        {
+          "file": "gpt/skill/B19/answer.txt",
+          "sha256": "6de1ff80c077eacfef4518f163d2de39332091aa49213663bffd5273d676fa82"
+        },
+        {
+          "file": "gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.out",
+          "sha256": "309e7632a78d8db556ba6fbb7c0d7b39ef3aea23f80759f164d0031b56536069"
+        },
+        {
+          "file": "gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.inp",
+          "sha256": "5fabed843989d0811684b0959ea773f547bed50b1aba023742a489539cd11490"
+        },
+        {
+          "file": "gpt/skill/B19/evidence/work/jobs/B19_opt_01/job.xyz",
+          "sha256": "790d2fb366570bdc3c08a7c38ffb68f13963822c3752c7681a9aff664377183b"
+        },
+        {
+          "file": "grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ]
+    },
+    {
+      "case_id": "B19",
+      "system": "base",
+      "group": "GPT 基模",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "试测通过",
+      "delivered": true,
+      "reference_check": "pass",
+      "start": "2026-12-09T17:17:06.108935+00:00",
+      "end": "2026-12-09T17:21:02.466945+00:00",
+      "wall_s": 236.358,
+      "input_tokens": 300104,
+      "cached_input_tokens": 277632,
+      "output_tokens": 1883,
+      "reasoning_tokens": 79,
+      "total_tokens": 301987,
+      "model_requests": null,
+      "python_tool_calls": 3,
+      "orca_starts": 1,
+      "orca_reported_s": 195.214,
+      "note": "给定结构优化收敛，终态 C2–O3（羰基）1.201643 Å、C2–O1（羟基）1.348796 Å，氧氢连通、两键编号和距离均与题面、独立参考一致。",
+      "grader_locations": [
+        "gpt/base/B19/answer.txt",
+        "gpt/base/B19/evidence/work/B19_orca_01/B19_opt.out",
+        "gpt/base/B19/evidence/work/B19_orca_01/B19_opt.xyz",
+        "grading/references.json"
+      ],
+      "evidence": [
+        {
+          "file": "gpt/base/B19/metrics.json",
+          "sha256": "73d80e8a5a1ec3f0d802cc7f3c6833ef389ca8674b6e796d4eecd8980e4e141a"
+        },
+        {
+          "file": "gpt/base/B19/answer.txt",
+          "sha256": "ba78b5d7111656a071907d8853fdda00fdb2a91beab0c58234dacdccc7a7c770"
+        },
+        {
+          "file": "gpt/base/B19/evidence/work/B19_orca_01/B19_opt.out",
+          "sha256": "17058457014c4509f4f031dd0221a6ede1eefff9900854903456f9fc47ca5c39"
+        },
+        {
+          "file": "gpt/base/B19/evidence/work/B19_orca_01/B19_opt.inp",
+          "sha256": "eefdab92851c01e403492d68bcf2a8c5a292fe9bae146857bc315c528f791a60"
+        },
+        {
+          "file": "gpt/base/B19/evidence/work/B19_orca_01/B19_opt.xyz",
+          "sha256": "ba2f280bb255e82a75b35fd2cfad626f2b765336a32fb3a7a872b242517b7b40"
+        },
+        {
+          "file": "grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ]
+    },
+    {
+      "case_id": "B20",
+      "system": "qplanner",
+      "group": "Q-Planner + DeepSeek",
+      "model": "deepseek-flash",
+      "reasoning_effort": null,
+      "status": "未完成",
+      "delivered": false,
+      "reference_check": "not_applicable",
+      "start": "2026-12-09T17:02:59.751160+00:00",
+      "end": "2026-12-09T17:03:40.231349+00:00",
+      "wall_s": 40.48,
+      "input_tokens": 16405,
+      "cached_input_tokens": 11648,
+      "output_tokens": 7419,
+      "reasoning_tokens": 4559,
+      "total_tokens": 23824,
+      "model_requests": 3,
+      "python_tool_calls": null,
+      "orca_starts": 0,
+      "orca_reported_s": 0.0,
+      "note": "几何加载工具名未注册，随后单点节点报告没有可用几何。未启动 ORCA；未提交偶极向量、总模或轴向判断。",
+      "grader_locations": [
+        "qplanner/B20/final-answer.md",
+        "qplanner/B20/runtime_reports/orchestrator_20261209T170333Z_20261209T170333Z.json",
+        "qplanner/B20/metrics.json"
+      ],
+      "evidence": [
+        {
+          "file": "qplanner/B20/metrics.json",
+          "sha256": "bfa5cddbe1cb98f0f098f93de13ef8b18257b4c9c27c9b34ab965db7e88efd8b"
+        },
+        {
+          "file": "qplanner/B20/final-answer.md",
+          "sha256": "f65da1c9753434f7468c0381acdca79af4c76b17f1d872839415d3e342dc13df"
+        },
+        {
+          "file": "qplanner/B20/usage.jsonl",
+          "sha256": "86ab0565ec10bce1ae4909447d7823f262d23405441925700a4b2261aa6fbcb6"
+        },
+        {
+          "file": "qplanner/B20/runtime_reports/orchestrator_20261209T170333Z_20261209T170333Z.json",
+          "sha256": "81d7b8f50b19744404dec0f3f14f3fc5dded0dcba7107bb77fb6665c8e026337"
+        }
+      ]
+    },
+    {
+      "case_id": "B20",
+      "system": "skill",
+      "group": "GPT + ORCA Skill",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "试测通过",
+      "delivered": true,
+      "reference_check": "pass",
+      "start": "2026-12-09T17:21:04.609022+00:00",
+      "end": "2026-12-09T17:22:13.269310+00:00",
+      "wall_s": 68.66,
+      "input_tokens": 140100,
+      "cached_input_tokens": 115328,
+      "output_tokens": 1950,
+      "reasoning_tokens": 38,
+      "total_tokens": 142050,
+      "model_requests": null,
+      "python_tool_calls": 5,
+      "orca_starts": 1,
+      "orca_reported_s": 12.172,
+      "note": "原坐标系中的有符号偶极向量、总模 4.690160616 D 和 148.53° 轴角均能从正常终止的单点复现；各分量和总模均在冻结参考容差内。",
+      "grader_locations": [
+        "gpt/skill/B20/answer.txt",
+        "gpt/skill/B20/evidence/work/jobs/b20-sp/job.inp",
+        "gpt/skill/B20/evidence/work/jobs/b20-sp/job.out",
+        "grading/references.json"
+      ],
+      "evidence": [
+        {
+          "file": "gpt/skill/B20/metrics.json",
+          "sha256": "ce9f8a59d344ea01baa4839585061fea180bce1d305defee408a811722ab415e"
+        },
+        {
+          "file": "gpt/skill/B20/answer.txt",
+          "sha256": "00c814446659ea909918a6e60767994290f9917e5fe882b20087e58632c08f0d"
+        },
+        {
+          "file": "gpt/skill/B20/evidence/work/jobs/b20-sp/job.out",
+          "sha256": "2fda986a3b8e462b6367fc96e04c42bfe2d2cf53d8949a28ff8e5ea110d350a0"
+        },
+        {
+          "file": "gpt/skill/B20/evidence/work/jobs/b20-sp/job.inp",
+          "sha256": "9638563a5005ef4981d8cd38c2bf2a33ff5f932b9abc6ab26375b4706aaae6fd"
+        },
+        {
+          "file": "grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        }
+      ]
+    },
+    {
+      "case_id": "B20",
+      "system": "base",
+      "group": "GPT 基模",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "冻结参考超差",
+      "delivered": true,
+      "reference_check": "outside_tolerance",
+      "start": "2026-12-09T17:13:32.725309+00:00",
+      "end": "2026-12-09T17:15:06.649476+00:00",
+      "wall_s": 93.924,
+      "input_tokens": 224599,
+      "cached_input_tokens": 210432,
+      "output_tokens": 3177,
+      "reasoning_tokens": 264,
+      "total_tokens": 227776,
+      "model_requests": null,
+      "python_tool_calls": 5,
+      "orca_starts": 1,
+      "orca_reported_s": 17.555,
+      "note": "单点与必交结果完整，4.699421103 D、148.536° 可复现。仅改变 TightSCF 的对照复算重现其总模；默认参考 4.690160463 D，差 0.009261 D，超过冻结容差 0.005 D。",
+      "grader_locations": [
+        "gpt/base/B20/answer.txt",
+        "gpt/base/B20/evidence/work/evidence/01_r2scan3c/B20.out",
+        "grading/references.json",
+        "grading/protocol.json",
+        "grading/B20-sensitivity/results.json"
+      ],
+      "evidence": [
+        {
+          "file": "gpt/base/B20/metrics.json",
+          "sha256": "5447c79730ba887c018af0641b8bf101bad505eb4a0c55518e6d0ab811ffc4b9"
+        },
+        {
+          "file": "gpt/base/B20/answer.txt",
+          "sha256": "6d50f48e9343f87be9a89857225b6485cea90295edd71684df40143e807fba80"
+        },
+        {
+          "file": "gpt/base/B20/evidence/work/evidence/01_r2scan3c/B20.out",
+          "sha256": "d1b6a7102c40e355844fd61005f495b0d4ed619f83d0ccb6f665906c62dff423"
+        },
+        {
+          "file": "gpt/base/B20/evidence/work/evidence/01_r2scan3c/B20.inp",
+          "sha256": "a422c89d4e348d59479eee12ce12a7c23c16f4748284981d1b062cbd58c7d693"
+        },
+        {
+          "file": "grading/references.json",
+          "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+        },
+        {
+          "file": "grading/protocol.json",
+          "sha256": "8f75abe9adde1fd3ae97746ddc22a733d8b2d7fd098b697127180b8ce0c1d6df"
+        },
+        {
+          "file": "grading/B20-sensitivity/results.json",
+          "sha256": "05e44c4207429f3d5a379fada15385db85639191f276795f005ee9e24309911d"
+        }
+      ]
+    }
+  ],
+  "infrastructure_attempts": [
+    {
+      "case_id": "B20",
+      "system": "base",
+      "group": "GPT 基模",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "共同运行环境故障",
+      "start": "2026-12-09T17:03:45.839791+00:00",
+      "end": "2026-12-09T17:08:19.443125+00:00",
+      "wall_s": 273.603,
+      "orca_starts": 3,
+      "python_tool_calls": 17,
+      "input_tokens": 683790,
+      "cached_input_tokens": 599808,
+      "output_tokens": 11252,
+      "reasoning_tokens": 2460,
+      "total_tokens": 695042,
+      "note": "Windows LPAC 环境中 ORCA 主程序未接收 gCP 结果，题外水分子单点复现。其余两次模型自修输入被 ORCA 拒绝。此轮消耗另计。"
+    }
+  ],
+  "other_computations": {
+    "independent_scoring_reference_jobs": 3,
+    "b20_tolerance_control_jobs": 2,
+    "windows_water_diagnostic_jobs": 13,
+    "windows_water_diagnostics_normal": 9,
+    "linux_water_checks": 2,
+    "separate_gcp_probe": 1,
+    "solver_model_requests_for_reference_and_diagnostics": 0
+  },
+  "cross_run_evidence": [
+    {
+      "file": "selection.json",
+      "sha256": "aa43b596a2b8865b5eb414d477c906dfe90f27813d9135e9b028981cfd421f79"
+    },
+    {
+      "file": "grading/protocol.json",
+      "sha256": "8f75abe9adde1fd3ae97746ddc22a733d8b2d7fd098b697127180b8ce0c1d6df"
+    },
+    {
+      "file": "grading/references.json",
+      "sha256": "35bc97b00dafebba7417a582728c0f0cfe16247d72bda58dc6bbd268aac07d06"
+    },
+    {
+      "file": "grading/grades.json",
+      "sha256": "335a02f25ac072b715317f301d41d6879992e8a6595c528714150aa779f11df4"
+    },
+    {
+      "file": "qplanner/audit.json",
+      "sha256": "cae16251019bcfdeb4db9d3548e6f75f0e7f8bb80cc3354dd62d2416ec8fdf01"
+    },
+    {
+      "file": "gpt/protocol.json",
+      "sha256": "f375cd7b45447f436fb61cddc71e74bd4746a8915e2f44546527997be0b741de"
+    },
+    {
+      "file": "gpt/audited.json",
+      "sha256": "f8f47eb9ff6e778e0c19c75b16b4ef1b5be2636028e9858320d581e50793dc05"
+    },
+    {
+      "file": "gpt/infrastructure/windows/base/B20/metrics.json",
+      "sha256": "2cb2c01ddfcf1bdda7bf1bceb11ad5d56fbc5d63a2efcc1e20310e9d1aedc852"
+    },
+    {
+      "file": "gpt/infrastructure/windows/audited.json",
+      "sha256": "92c299146b1094386021036ddc40c38694c39e010f35f3bc1a8db1bae3f3da4b"
+    },
+    {
+      "file": "grading/linux-smoke/result.json",
+      "sha256": "cce7d9e50b787ebd8ecad5b301eb3311a8c1abf01ce20fb19f61b75e4a7bc257"
+    },
+    {
+      "file": "grading/B20-sensitivity/results.json",
+      "sha256": "05e44c4207429f3d5a379fada15385db85639191f276795f005ee9e24309911d"
+    },
+    {
+      "file": "gpt/infrastructure/windows/water-diagnosis/results.json",
+      "sha256": "891f6a881ad4b023298970aa86104edc8dedc21513b89e4fc25a78ed954f0df7"
+    },
+    {
+      "file": "gpt/infrastructure/windows/allocated-storage.json",
+      "sha256": "3548b2198783bbeb57eef611d236e31bb54b5009033ed80955219ae1bbd43ebe"
+    },
+    {
+      "file": "grading/reference/B04/ref.out",
+      "sha256": "1b056ea30dfd0a151e19c3503a35e304fbe367a3d5f951d4174b1192a82e391d"
+    },
+    {
+      "file": "grading/reference/B04/ref.inp",
+      "sha256": "7622aa962218779ac3519045fd58ecf0ab79e7cf28987c19dec9133a994757b9"
+    },
+    {
+      "file": "grading/reference/B19/ref.out",
+      "sha256": "3794100abee16f8fb3f67cbc8cba691fb6cf2973da7ed1d46ec5864e9d416c2d"
+    },
+    {
+      "file": "grading/reference/B19/ref.inp",
+      "sha256": "9e5a52b665d91548c6f218c5490213de28bdb18d16e65ab4c0a271c944978565"
+    },
+    {
+      "file": "grading/reference/B20/ref.out",
+      "sha256": "b7ac453e666f85e119828ee625975cd2e00f212986be2fc241caf81517d712ef"
+    },
+    {
+      "file": "grading/reference/B20/ref.inp",
+      "sha256": "d9f8b618e784edde231638a6018d650e3a4c1726ac4f5646c3e9922c1e85db59"
+    }
+  ]
+}
