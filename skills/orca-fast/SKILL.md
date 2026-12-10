@@ -13,7 +13,8 @@ description: 用本机 ORCA 完成条件明确的量化计算，或只读核查�
 
 - **气相 XYZ**　`run --xyz A.xyz --task sp --method PBE0 --basis def2-SVP --charge 0 --mult 1 --cores 1 --maxcore-mb 192 --out-dir jobs/A --brief`。任务可选 `sp/opt/freq/optfreq`。模板支持 PBE0、B3LYP、CAM-B3LYP 配 def2-SVP、SVPD、TZVP 或 TZVPD，以及自带基组的 r2SCAN-3c。SCF 默认使用方法的原设置；题目指定时才改变阈值。
 - **两份同组成气相构象**　`compare --a A.xyz --b B.xyz --method … --charge … --mult … --cores … --maxcore-mb … --out-dir jobs/pair --summary`。按方法传基组。直接引用已核对的 E(B)−E(A)、两个能量及原文。不同组成或多种介质分别计算各组分，在同一段 Python 中按题设计量系数求差。
-- **特殊原生输入**　`run --input …` 支持受限的闭壳层单重态 TD-DFT。溶剂、同位素质量、静态响应或其他模板外条件，可在已获准的计算环境内写原生 `.inp`，用 `ORCA_EXE` 在新目录直接运行，保存输入、退出码及完整输出。核对实际生效的条件。
+- **同位素谐频**　在 `run --xyz … --task freq` 或 `optfreq` 上为每个指定原子加 `--mass-u 原子序号 质量`，按输入 XYZ 从 1 编号、以 u 计；需要几个就重复几次。模板使用 ORCA 的 `Freq`，从本次 Hessian 核实实际质量。题目要求数值差分或所用方法确需数值 Hessian 时，才另选 `NumFreq`。
+- **特殊原生输入**　`run --input …` 支持受限的闭壳层单重态 TD-DFT。溶剂、静态响应或其他模板外条件，可在已获准的计算环境内写原生 `.inp`，用 `ORCA_EXE` 在新目录直接运行，保存输入、退出码及完整输出。核对实际生效的条件。
 - **已有输出**　`read --output jobs/A/job.out --task opt --brief` 只读。成功回显可直接引用。失败时查诊断和原始行；外部输出没有匹配回执时，进程退出码未知。题目要求补算时才启动作业。
 
 ## 按题取证

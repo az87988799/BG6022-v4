@@ -28,6 +28,9 @@ def compact_summary(summary: dict, result: dict) -> dict:
     }
     if "local_minimum" in summary["checks"]:
         compact["local_minimum"] = summary["checks"]["local_minimum"]
+    if "isotope_mass_evidence" in summary:
+        evidence = summary["isotope_mass_evidence"]
+        compact["isotope_mass_evidence"] = {"file": evidence["file"], "atoms": evidence["atoms"]}
     return compact
 
 
@@ -57,7 +60,8 @@ def summarize(result: dict, output: Path, mode: int | None = None, root: int | N
         answerable["optimization_convergence"] = checks["optimization_converged"] or (
             checks["single_job_scope"] and "opt_failure" in source)
 
-    if task in ("freq", "optfreq"):
+    masses_verified = checks.get("isotope_masses_verified", True)
+    if task in ("freq", "optfreq") and masses_verified:
         relevant_checks.extend(("frequency_complete", "local_minimum"))
         answerable["local_minimum"] = checks["local_minimum"] is not None
         locations.update(("freq", "ir", "evaluated_geometry", "constraints"))
@@ -125,4 +129,7 @@ def summarize(result: dict, output: Path, mode: int | None = None, root: int | N
         summary["constraint_note"] = "Optimization constraints are recorded. A free local minimum is unverified."
     if "launch_error" in result:
         summary["launch_error"] = result["launch_error"]
+    if "isotope_mass_evidence" in result:
+        summary["checks"]["isotope_masses_verified"] = masses_verified
+        summary["isotope_mass_evidence"] = result["isotope_mass_evidence"]
     return summary

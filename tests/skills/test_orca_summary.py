@@ -129,6 +129,58 @@ class SummaryContracts(unittest.TestCase):
             args = ("read", "--output", output, "--task", "optfreq", "--mode", "6")
             self.assertEqual(invoke(*args, "--brief"), invoke(*args, "--summary"))
 
+    def test_frequency_mass_overrides_are_checked_against_native_hessian_and_bound_on_read(self):
+        hess = "$atoms\n2\n H 2.01410 0 0 0\n H 1.00783 0 0 1.4\n$end\n"
+        with TemporaryDirectory() as temp:
+            directory = Path(temp)
+            xyz = directory / "h2.xyz"
+            xyz.write_text("2\n\nH 0 0 0\nH 0 0 0.74\n", encoding="ascii")
+            args = ("run", "--xyz", xyz, "--method", "r2SCAN-3c", "--charge", 0, "--mult", 1,
+                    "--task", "optfreq", "--orca", sys.executable, "--mass-u", 1, 2.014101778,
+                    "--mass-u", 2, 1.007825032, "--brief")
+            for path, content, good in (("good", hess, True), ("missing", None, False),
+                                        ("wrong", hess.replace("2.01410", "1.00783"), False)):
+                target = directory / path
+                def replay(argv, *, cwd, stdout, **kwargs):
+                    stdout.write(("Number of atoms ... 2\n"+FREQUENCY_EXCERPT).encode())
+                    if content is not None:
+                        (Path(cwd) / "job.hess").write_text(content, encoding="ascii")
+                    return SimpleNamespace(returncode=0)
+                with patch("subprocess.run", side_effect=replay) as launch:
+                    code, reply = invoke(*args, "--out-dir", target)
+                launch.assert_called_once()
+                self.assertEqual(code, 0 if good else 1, reply)
+                self.assertIn("H 0.0 0.0 0.0 M 2.014101778", (target / "job.inp").read_text())
+                self.assertEqual((target / "input.xyz").read_bytes(), xyz.read_bytes())
+                if good:
+                    self.assertEqual([a["line"] for a in reply["isotope_mass_evidence"]["atoms"]], [3, 4])
+                else:
+                    self.assertFalse(reply["checks"]["isotope_masses_verified"])
+                    self.assertFalse(reply["answerable"]["requested_quantity"])
+                    self.assertTrue(reply["checks"]["optimization_converged"])
+                read_args = ("read","--output",target/"job.out","--task","optfreq","--brief")
+                self.assertEqual(invoke(*read_args)[0], code)
+                if good:
+                    with (target/"job.hess").open("a", encoding="ascii") as f:
+                        f.write("\n")
+                    code, changed = invoke(*read_args)
+                    self.assertEqual(code, 1)
+                    self.assertIn("does not match the execution receipt", str(changed["missing"]))
+
+    def test_mass_override_requires_valid_unique_atom_and_frequency_template(self):
+        with TemporaryDirectory() as temp:
+            xyz = Path(temp)/"h2.xyz"
+            xyz.write_text("2\n\nH 0 0 0\nH 0 0 0.74\n", encoding="ascii")
+            common = ("--xyz", xyz, "--charge", 0, "--mult", 1, "--method", "r2SCAN-3c")
+            for task, mass_args in (("freq", (0, 2)), ("freq", (3, 2)), ("freq", (1, 0)),
+                                    ("freq", (1, -1)), ("freq", (1, "nan")), ("freq", (1, "inf")),
+                                    ("freq", (1, 2, "--mass-u", 1, 2)), ("opt", (1, 2))):
+                with self.subTest(task=task, mass=mass_args), self.assertRaises(SystemExit):
+                    invoke("run", *common, "--task", task, "--mass-u", *mass_args, "--out-dir", Path(temp)/"new")
+            with self.assertRaises(SystemExit):
+                invoke("run", "--input", xyz, "--mass-u", 1, 2, "--out-dir", Path(temp)/"new")
+            self.assertFalse((Path(temp)/"new").exists())
+
     def test_failed_scf_with_an_energy_line_does_not_deliver_the_energy(self):
         with TemporaryDirectory() as temp:
             output = Path(temp) / "external.out"

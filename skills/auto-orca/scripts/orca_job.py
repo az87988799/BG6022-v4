@@ -12,6 +12,7 @@ import subprocess
 import sys
 from collections import Counter
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -20,6 +21,7 @@ if __name__ == "__main__":
 from orca_compare import checked_member, energy_difference, format_comparison
 from orca_evidence import parse_output
 from orca_summary import compact_summary, summarize
+from bond_modes import sections
 
 ELEMENTS = (
     "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co "
@@ -132,7 +134,20 @@ def render_xyz_input(args, atoms: list[Atom]) -> tuple[list[str], dict]:
         lines.append(f"%geom MaxIter {args.opt_maxiter} end")
     if args.temperature is not None:
         lines.append(f"%freq Temp {args.temperature} end")
-    lines.extend(geometry_block(atoms, args.charge, args.mult))
+    geometry = geometry_block(atoms, args.charge, args.mult)
+    masses = {}
+    for position, raw_mass in getattr(args, "mass_u", None) or ():
+        if args.task not in ("freq", "optfreq"):
+            raise ValueError("--mass-u applies to freq or optfreq")
+        index = int(position)
+        mass = float(raw_mass)
+        if not 1 <= index <= len(atoms) or index in masses:
+            raise ValueError("--mass-u requires distinct one-based XYZ atom numbers")
+        if not math.isfinite(mass) or mass <= 0:
+            raise ValueError("--mass-u requires a finite positive mass in u")
+        geometry[index] += f" M {mass}"
+        masses[index] = {"atom": index, "symbol": atoms[index - 1].symbol, "mass_u": mass}
+    lines.extend(geometry)
     conditions = {
         "task": args.task, "method": args.method, "basis": args.basis,
         "charge": args.charge, "multiplicity": args.mult, "cores": cores,
@@ -142,6 +157,8 @@ def render_xyz_input(args, atoms: list[Atom]) -> tuple[list[str], dict]:
     }
     if tightscf:
         conditions["scf_convergence_keyword"] = "TightSCF"
+    if masses:
+        conditions["isotope_masses"] = list(masses.values())
     return lines, conditions
 
 
@@ -244,6 +261,48 @@ def output_digest(output: Path) -> str:
     return digest.hexdigest()
 
 
+def check_isotope_masses(result, output, requested, *, expected_digest=None, reading=False):
+    hessian = output.with_suffix(".hess")
+    evidence = {"file": str(hessian), "atoms": []}
+    verified = False
+    try:
+        digest = output_digest(hessian)
+        evidence["sha256"] = digest
+        if reading and digest != expected_digest:
+            raise ValueError("Hessian does not match the execution receipt")
+        table = sections(hessian, required=("$atoms",), optional=())["$atoms"]
+        count = int(table[0][1][0])
+        if table[0][1] != [str(count)] or len(table) != count + 1 or count != result["conditions"].get("atom_count"):
+            raise ValueError("Hessian atom table and ORCA atom count disagree")
+        geometry = result["quantities"].get("final_geometry") or result["quantities"].get("evaluated_geometry")
+        if (not geometry or any(len(fields) != 5 for _, fields in table[1:])
+                or [fields[0] for _, fields in table[1:]] != [a[0] for a in geometry["atoms"]]):
+            raise ValueError("Hessian elements and evaluated geometry do not match in atom order")
+        for request in requested:
+            index = request["atom"]
+            if not 1 <= index <= count:
+                raise ValueError("requested atom is absent from Hessian")
+            number, fields = table[index]
+            if len(fields) != 5 or fields[0] != request["symbol"]:
+                raise ValueError(f"atom {index} does not match its Hessian row")
+            observed = Decimal(fields[1])
+            if not observed.is_finite() or observed <= 0:
+                raise ValueError(f"invalid Hessian mass on line {number}")
+            target = Decimal(str(request["mass_u"]))
+            half_unit = Decimal(5).scaleb(observed.as_tuple().exponent - 1)
+            matched = abs(observed - target) <= half_unit
+            evidence["atoms"].append(dict(request, observed_u=str(observed), line=number, matched=matched))
+        verified = bool(evidence["atoms"]) and all(row["matched"] for row in evidence["atoms"])
+        if not verified:
+            raise ValueError("requested and native isotope masses differ at the printed precision")
+    except (OSError, ValueError, InvalidOperation, IndexError, KeyError, TypeError) as exc:
+        result["missing"].append(f"Isotope mass check: {exc}.")
+    result["isotope_mass_evidence"] = evidence
+    result["checks"]["isotope_masses_verified"] = verified
+    if not verified:
+        result["checks"]["task_verified"] = False
+
+
 def read_job(output: Path, task: str, *, include_receipt: bool = False) -> dict:
     code = None
     matched_receipt = {}
@@ -258,6 +317,11 @@ def read_job(output: Path, task: str, *, include_receipt: bool = False) -> dict:
             if type(receipt.get("process_exit_code")) is int:
                 code = receipt["process_exit_code"]
     result = parse_output(output, code, task)
+    submitted = matched_receipt.get("submitted_conditions") or {}
+    if task in ("freq", "optfreq") and isinstance(submitted, dict) and submitted.get("isotope_masses"):
+        original = matched_receipt.get("isotope_mass_evidence")
+        check_isotope_masses(result, output, submitted["isotope_masses"],
+                             expected_digest=original.get("sha256") if isinstance(original, dict) else None, reading=True)
     if include_receipt:
         for key in ("submitted_conditions", "launch_error"):
             if key in matched_receipt:
@@ -270,7 +334,7 @@ def run_job(args) -> dict:
         extra = [getattr(args, field) for field in
                  ("method", "basis", "charge", "mult", "cores", "maxcore_mb", "temperature",
                   "scf_maxiter", "opt_maxiter")]
-        if (any(value is not None for value in extra) or getattr(args, "tightscf", False)
+        if (any(value is not None for value in extra) or getattr(args, "tightscf", False) or getattr(args, "mass_u", None)
                 or args.task not in (None, "tddft")):
             raise ValueError("--input takes its method, task and conditions from the native file")
         raw = args.input.read_bytes()
@@ -312,6 +376,8 @@ def execute_job(directory, executable, source_name, raw, lines, conditions):
     result = parse_output(output, exit_code, conditions["task"])
     result.update(job_directory=str(directory), submitted_conditions=conditions,
                   output_sha256=output_digest(output))
+    if conditions.get("isotope_masses"):
+        check_isotope_masses(result, output, conditions["isotope_masses"])
     if launch_error:
         result["launch_error"] = launch_error
         result["missing"].append("ORCA could not start; check the selected executable and its runtime")
@@ -390,6 +456,8 @@ def main() -> int:
     run.add_argument("--temperature", type=float, help="set the thermochemistry temperature in kelvin")
     run.add_argument("--scf-maxiter", type=positive_int, help="set an explicit SCF iteration limit")
     run.add_argument("--opt-maxiter", type=positive_int, help="set an explicit geometry optimization iteration limit")
+    run.add_argument("--mass-u", nargs=2, action="append", metavar=("ATOM", "MASS"),
+                     help="set an isotope mass in u for a one-based XYZ atom in freq or optfreq; repeat for other atoms")
     read = commands.add_parser("read", help="inspect an existing output and associated evidence")
     read.add_argument("--output", required=True, type=Path)
     read.add_argument("--task", required=True, choices=READ_TASKS)

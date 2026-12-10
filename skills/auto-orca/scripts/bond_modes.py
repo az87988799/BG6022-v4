@@ -13,10 +13,10 @@ def finite(text):
     return value
 
 
-def sections(path):
+def sections(path, *, required=("$atoms", "$normal_modes", "$vibrational_frequencies"),
+             optional=("$ir_spectrum", "$frequency_scale_factor")):
     """Keep source line numbers; only retain the sections this analysis uses."""
-    wanted = {"$atoms", "$normal_modes", "$vibrational_frequencies", "$ir_spectrum",
-              "$frequency_scale_factor"}
+    wanted = set(required) | set(optional)
     found = {}
     active = None
     with path.open(encoding="utf-8-sig", errors="replace") as stream:
@@ -30,7 +30,7 @@ def sections(path):
                     found[active] = []
             elif active and line and not line.startswith("#"):
                 found[active].append((number, line.split()))
-    for name in ("$atoms", "$normal_modes", "$vibrational_frequencies"):
+    for name in required:
         if not found.get(name):
             raise ValueError(f"missing {name} section")
     return found
