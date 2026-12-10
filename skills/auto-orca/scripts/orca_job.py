@@ -19,7 +19,7 @@ if __name__ == "__main__":
 
 from orca_compare import checked_member, energy_difference, format_comparison
 from orca_evidence import parse_output
-from orca_summary import summarize
+from orca_summary import compact_summary, summarize
 
 ELEMENTS = (
     "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co "
@@ -394,10 +394,12 @@ def main() -> int:
     read.add_argument("--output", required=True, type=Path)
     read.add_argument("--task", required=True, choices=READ_TASKS)
     for command in (run, read):
-        command.add_argument("--summary", action="store_true", help="print checked quantities and source lines")
+        view = command.add_mutually_exclusive_group()
+        view.add_argument("--summary", action="store_true", help="print checked quantities and source lines")
+        view.add_argument("--brief", action="store_true", help="print compact results with source lines and failure details")
         selector = command.add_mutually_exclusive_group()
-        selector.add_argument("--mode", type=int, help="select an ORCA mode number (0-based) for --summary")
-        selector.add_argument("--root", type=positive_int, help="select a singlet transition root (1-based) for --summary")
+        selector.add_argument("--mode", type=int, help="select an ORCA mode number (0-based) for --brief or --summary")
+        selector.add_argument("--root", type=positive_int, help="select a singlet transition root (1-based) for --brief or --summary")
     args = parser.parse_args()
     if args.command == "compare":
         if args.summary and os.name == "nt" and not sys.stdout.isatty() and hasattr(sys.stdout, "reconfigure"):
@@ -408,8 +410,9 @@ def main() -> int:
             parser.exit(2, f"{parser.prog}: {exc}\n")
         print(format_comparison(comparison) if args.summary else json.dumps(comparison, separators=(",", ":")))
         return 0 if comparison["verified"] else 1
-    if (args.mode is not None or args.root is not None) and not args.summary:
-        parser.error("--mode and --root require --summary")
+    projected = args.summary or args.brief
+    if (args.mode is not None or args.root is not None) and not projected:
+        parser.error("--mode and --root require --summary or --brief")
     if args.mode is not None and (args.mode < 0 or args.task not in ("freq", "optfreq")):
         parser.error("--mode requires a nonnegative mode number and --task freq or optfreq")
     if args.root is not None and not (args.task == "tddft" or getattr(args, "input", None)):
@@ -420,12 +423,13 @@ def main() -> int:
             output = Path(result["job_directory"]) / "job.out"
         else:
             output = args.output.resolve(strict=True)
-            result = read_job(output, args.task, include_receipt=args.summary)
+            result = read_job(output, args.task, include_receipt=projected)
     except (ValueError, OSError) as exc:
         parser.exit(2, f"{parser.prog}: {exc}\n")
-    if args.summary:
+    if projected:
         brief = summarize(result, output, args.mode, args.root)
-        print(json.dumps(brief, separators=(",", ":")))
+        payload = compact_summary(brief, result) if args.brief else brief
+        print(json.dumps(payload, separators=(",", ":")))
         return 0 if result["checks"]["task_verified"] and brief["answerable"]["requested_quantity"] else 1
     print(json.dumps(result, indent=2))
     return 0 if result["checks"]["task_verified"] else 1

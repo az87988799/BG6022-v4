@@ -1,37 +1,24 @@
 ---
 name: orca-fast
-description: 在 Windows 上用本机 ORCA 快速完成条件明确的量化计算，或只读核查已有输出。适用于固定几何能差、优化收敛、极小点、频率与单重态激发谱等需要数值及原始证据的请求。
+description: 用本机 ORCA 完成条件明确的量化计算，或只读核查已有输出。适用于固定几何能差、优化结构、振动及电子性质，需要数值和可定位的原始证据时使用。
 ---
 
 # ORCA Fast
 
-## 两份 XYZ 的气相固定几何能差
+先按题面选计算条件和所需证据。取得结构后，在一次 Python 工具调用内顺序完成建输入、运行和按题取证。每个作业单独存档。将完整数据留在文件中，给模型回显所求值、单位、必要检查、原文行号及交付文件路径。仅在缺项、歧义或失败时继续定点查询。
 
-两者都需新算时，用一次 `compare --summary`。它顺序运行两个单点，逐一核对实际几何、方法、电荷、自旋、SCF 及终止状态。令 A 为参照、B 为待比较结构，返回 E(B) − E(A)。
+## 运行入口
 
-```python
-import os, subprocess, sys
-from pathlib import Path
+`job = Path(os.environ["SKILL_DIR"]) / "scripts/orca_job.py"`。用 `subprocess.run([sys.executable, str(job), ...])` 调用。坐标用 Å，电荷、自旋和资源按题面传入。
 
-job = Path(os.environ["SKILL_DIR"]) / "scripts/orca_job.py"
-subprocess.run([sys.executable, str(job), "compare", "--summary", "--a", "A.xyz", "--b", "B.xyz",
-                "--method", "PBE0", "--basis", "def2-SVP", "--charge", "0", "--mult", "1",
-                "--cores", "1", "--maxcore-mb", "192", "--out-dir", "jobs/comparison"])
-```
+- **气相 XYZ**　`run --xyz A.xyz --task sp --method PBE0 --basis def2-SVP --charge 0 --mult 1 --cores 1 --maxcore-mb 192 --out-dir jobs/A --brief`。任务可选 `sp/opt/freq/optfreq`。模板支持 PBE0、B3LYP、CAM-B3LYP 配 def2-SVP、SVPD、TZVP 或 TZVPD，以及自带基组的 r2SCAN-3c。SCF 默认使用方法的原设置；题目指定时才改变阈值。
+- **两份同组成气相构象**　`compare --a A.xyz --b B.xyz --method … --charge … --mult … --cores … --maxcore-mb … --out-dir jobs/pair --summary`。按方法传基组。直接引用已核对的 E(B)−E(A)、两个能量及原文。不同组成或多种介质分别计算各组分，在同一段 Python 中按题设计量系数求差。
+- **特殊原生输入**　`run --input …` 支持受限的闭壳层单重态 TD-DFT。溶剂、同位素质量、静态响应或其他模板外条件，可在已获准的计算环境内写原生 `.inp`，用 `ORCA_EXE` 在新目录直接运行，保存输入、退出码及完整输出。核对实际生效的条件。
+- **已有输出**　`read --output jobs/A/job.out --task opt --brief` 只读。成功回显可直接引用。失败时查诊断和原始行；外部输出没有匹配回执时，进程退出码未知。题目要求补算时才启动作业。
 
-替换为题给的文件、条件和资源。XYZ 用 Å。复合方法如 r2SCAN-3c 省略 `--basis`。成功回显包含有符号能差、单位、每份实际输入和回执路径，以及从原始输出摘取的 SCF、能量和终止行。直接用这些原文和行号作答即可。只有所问证据缺失时才另查对应文件。某一方失败时交付缺项及已成立的结论。
+## 按题取证
 
-## 已有输出或单个作业
+基本检查之外的量，在同一次 Python 调用中读取本次 `.out/.hess/.xyz`，按原生表头定位、校验并计算。按需要交付初末 XYZ、原子映射、组分或方向。通用能量或正常终止本身不足以验证其他性质。
 
-PowerShell 中令 `$job = Join-Path $skillDir 'scripts/orca_job.py'`，其中 `$skillDir` 为安装目录。按物理量选 `--task sp|opt|freq|optfreq|tddft`。
-
-```powershell
-py -3 $job read --output './previous/job.out' --task optfreq --summary
-py -3 $job run --xyz './A.xyz' --task sp --method PBE0 --basis def2-SVP --charge 0 --mult 1 --tightscf --cores 1 --maxcore-mb 192 --out-dir './jobs/A' --summary
-```
-
-- 核查已有输出仅用 `read`。能差计算可复用几何及条件匹配的合格结果，只为缺的一方提交作业。退出状态 1 时按摘要给失败证据。SCF 失败后的能量不能作收敛能量。外部输出缺少匹配回执时，进程退出码未知。
-- 优化收敛看收敛标记及最终坐标。极小点还需完整频率和虚频判定。缺频率时可报告优化结论。若用户要求补算，从同一收敛构型按原条件补 `freq`，核对元素顺序及坐标，引用两份输出。
-- IR 用 `--summary --mode N`，电偶极吸收用 `--summary --root N`。闭壳层单重态 TD-DFT 用 `run --input vertical.inp --out-dir jobs/vertical --summary`，输入指定资源、根数、TDA 和内嵌 XYZ。键伸缩归属见[键位移分析说明](references/chemistry.md)。
-
-“更稳定”若可能指电子能或平衡比例，先问清所求量和必要条件。变更已指定的条件须经用户同意。用 `--orca`、`ORCA_EXE` 或 PATH 定位 ORCA。长作业跟踪原会话，中断先核对原进程。交付所求结果、单位、实际条件和原文位置。`run/read` 通过 `evidence.<记录名>.line` 指向原文，Windows CRCRLF 输出按通用换行定位，可同时给出标记名。
+- 结构与振动：核对优化收敛和最终坐标。极小点需完整频率。做模式归属或同位素判断时，使用 `scripts/bond_modes.py` 的 `blocks = sections(Path(hess))` 读取带行号的实际质量、坐标和频率，`mode_columns(blocks["$normal_modes"], 3*N)` 返回各模式位移列及来源行。核对 Hessian 与所求结构，用位移作归属。IR 或电子跃迁可在 `--brief` 后加 `--mode N` 或 `--root N`。
+- 电子性质：取本次作业的原生性质表，保留单位、坐标系或占据数；响应性质还要核对响应收敛。派生量用表内精度计算，返回所问分量及原文位置。详细键投影或光谱解释见[化学参考](references/chemistry.md)相应小节。

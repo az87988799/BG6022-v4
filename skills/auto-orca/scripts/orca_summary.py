@@ -3,6 +3,34 @@
 from pathlib import Path
 
 
+def compact_summary(summary: dict, result: dict) -> dict:
+    """Keep routine evidence short, retaining the detailed summary for incomplete checks."""
+    if (not summary["checks"]["task_verified"] or not summary["answerable"]["requested_quantity"]
+            or summary["missing"] or "diagnostics" in summary or "constraint_note" in summary
+            or "launch_error" in summary):
+        return summary
+
+    conditions = summary["conditions"]
+    quantities = dict(summary["quantities"])
+    if summary["checks"]["energy_verified"]:
+        quantities["electronic_energy"] = result["quantities"]["electronic_energy"]
+    compact = {
+        "output": summary["output"],
+        "observed_task": summary["observed_task"],
+        "process_exit_code": summary["process_exit_code"],
+        "keywords": conditions["input_keywords"],
+        "conditions": {key: value for key, value in conditions["observed"].items()
+                       if value is not None and key != "scf_maxiter"},
+        "quantities": quantities,
+        "lines": {key: value["line"] for key, value in summary["evidence"].items()},
+        "quotes": [result["evidence"][key]["text"] for key in
+                   ("scf_convergence", "opt_convergence", "normal_termination") if key in summary["evidence"]],
+    }
+    if "local_minimum" in summary["checks"]:
+        compact["local_minimum"] = summary["checks"]["local_minimum"]
+    return compact
+
+
 def summarize(result: dict, output: Path, mode: int | None = None, root: int | None = None) -> dict:
     task = result["requested_task"]
     checks = result["checks"]

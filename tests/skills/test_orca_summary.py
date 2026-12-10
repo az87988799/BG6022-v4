@@ -109,6 +109,26 @@ class SummaryContracts(unittest.TestCase):
                     self.assertNotIn("electronic_energy", summary["quantities"])
                     self.assertIn("SCF NOT CONVERGED", lines[summary["evidence"]["scf_convergence"]["line"] - 1])
 
+    def test_brief_preserves_energy_and_references_the_original_lines(self):
+        status, compact = invoke("read", "--output", OPT, "--task", "opt", "--brief")
+        self.assertEqual(status, 0)
+        self.assertIsNone(compact["process_exit_code"])
+        full = invoke("read", "--output", OPT, "--task", "opt")[1]
+        self.assertEqual(compact["quantities"]["electronic_energy"], full["quantities"]["electronic_energy"])
+        self.assertEqual(compact["quantities"]["final_geometry"]["line"], full["evidence"]["final_geometry"]["line"])
+        self.assertEqual(compact["lines"]["electronic_energy"], full["evidence"]["electronic_energy"]["line"])
+        self.assertIn(full["evidence"]["normal_termination"]["text"], compact["quotes"])
+        self.assertNotIn("atoms", compact["quantities"]["final_geometry"])
+
+    def test_brief_keeps_detailed_diagnostics_for_failed_and_missing_results(self):
+        args = ("read", "--output", FAILED, "--task", "sp")
+        self.assertEqual(invoke(*args, "--brief"), invoke(*args, "--summary"))
+        with TemporaryDirectory() as temp:
+            output = Path(temp) / "example.out"
+            output.write_text(FREQUENCY_EXCERPT, encoding="utf-8")
+            args = ("read", "--output", output, "--task", "optfreq", "--mode", "6")
+            self.assertEqual(invoke(*args, "--brief"), invoke(*args, "--summary"))
+
     def test_failed_scf_with_an_energy_line_does_not_deliver_the_energy(self):
         with TemporaryDirectory() as temp:
             output = Path(temp) / "external.out"
