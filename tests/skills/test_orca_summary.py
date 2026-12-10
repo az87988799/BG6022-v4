@@ -89,25 +89,25 @@ class SummaryContracts(unittest.TestCase):
                 self.assertNotIn("input_echo_lines", json.dumps(summary))
                 self.assertNotIn('"atoms": [', json.dumps(summary))
                 lines = output.read_text(encoding="utf-8-sig").splitlines()
-                for key, number in summary["evidence_lines"].items():
-                    if key in full["evidence"]:
-                        self.assertEqual(number, full["evidence"][key]["line"])
-                        self.assertEqual(lines[number - 1].strip(), full["evidence"][key]["text"])
+                for key, citation in summary["evidence"].items():
+                    number = citation["line"]
+                    self.assertEqual(number, full["evidence"][key]["line"])
+                    self.assertEqual(lines[number - 1].strip(), full["evidence"][key]["text"])
                 if fixture == SP:
                     value = {"value": "-74.962991615317", "unit": "Eh"}
                     self.assertEqual(full["quantities"]["electronic_energy"], value)
                     self.assertEqual(summary["quantities"]["electronic_energy"]["value"], value["value"])
                     self.assertEqual(summary["quantities"]["electronic_energy"]["unit"], value["unit"])
-                    self.assertIn(value["value"], lines[summary["evidence_lines"]["electronic_energy"] - 1])
+                    self.assertIn(value["value"], lines[summary["evidence"]["electronic_energy"]["line"] - 1])
                 elif fixture == OPT:
                     self.assertTrue(summary["checks"]["optimization_converged"])
                     self.assertFalse(summary["checks"]["frequency_complete"])
                     self.assertIsNone(summary["checks"]["local_minimum"])
-                    self.assertIn("CARTESIAN COORDINATES", lines[summary["evidence_lines"]["final_geometry"] - 1])
+                    self.assertIn("CARTESIAN COORDINATES", lines[summary["evidence"]["final_geometry"]["line"] - 1])
                 else:
                     self.assertFalse(summary["checks"]["energy_verified"])
                     self.assertNotIn("electronic_energy", summary["quantities"])
-                    self.assertIn("SCF NOT CONVERGED", lines[summary["evidence_lines"]["scf_convergence"] - 1])
+                    self.assertIn("SCF NOT CONVERGED", lines[summary["evidence"]["scf_convergence"]["line"] - 1])
 
     def test_failed_scf_with_an_energy_line_does_not_deliver_the_energy(self):
         with TemporaryDirectory() as temp:
@@ -174,7 +174,7 @@ class SummaryContracts(unittest.TestCase):
             self.assertTrue(summary["checks"]["frequency_complete"])
             self.assertIsNone(summary["checks"]["local_minimum"])
             self.assertFalse(summary["answerable"]["local_minimum"])
-            self.assertEqual(summary["evidence_lines"]["constraints"], 1)
+            self.assertEqual(summary["evidence"]["constraints"]["line"], 1)
 
     def test_transition_table_alone_cannot_qualify_an_excited_state(self):
         original = TD.read_text(encoding="utf-8")
@@ -195,7 +195,7 @@ class SummaryContracts(unittest.TestCase):
                 self.assertFalse(summary["answerable"]["selected_root"])
                 self.assertNotIn("selected_root", summary["quantities"].get("singlet_transitions", {}))
                 if "FAILED" in after:
-                    line = summary["evidence_lines"]["response_failure"]
+                    line = summary["evidence"]["response_failure"]["line"]
                     self.assertIn("FAILED", output.read_text(encoding="utf-8").splitlines()[line - 1])
 
     def test_summary_run_persists_full_receipt_and_read_checks_its_output_binding(self):

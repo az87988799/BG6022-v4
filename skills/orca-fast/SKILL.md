@@ -15,6 +15,8 @@ py -3 $job read --output './previous/job.out' --task optfreq --summary
 py -3 $job run --xyz './A.xyz' --task sp --method PBE0 --basis def2-SVP --charge 0 --mult 1 --tightscf --cores 1 --maxcore-mb 192 --out-dir './jobs/A' --summary
 ```
 
+条件齐全时可直接按示例提交。摘要和作业目录的完整 `result.json` 均用 `evidence.<记录名>.line` 定位原文。两份固定几何可在一次工具调用里顺序提交，从各自回显的 `quantities.electronic_energy.value` 取数。复核几何时按元素顺序和坐标数值比较，允许输出精度造成的末位舍入。
+
 - **已有输出**。只问解释、诊断或现有证据是否充分时，仅用 `read`。按问题选 `--task sp|opt|freq|optfreq|tddft`。退出状态 1 时仍读摘要，用具体失败行、缺项和已成立的结论回答。外部输出缺少匹配回执时，ORCA 进程退出码保留未知。SCF 失败时，能量行不能作为收敛能量交付。
 - **固定几何能差**。核对组成、电荷、多重度、模型、介质及各自几何。条件和几何匹配的已验证结果直接复用，其余每个结构各跑一次单点，使用独立新目录。XYZ 用 Å，`r2SCAN-3c` 自带基组，省略 `--basis`。按指定方向用两个原始能量字符串做十进制减法，换算单位后舍入。
 - **优化与极小点**。只问收敛可用 `--task opt` 核对收敛标记及最终结构。问极小点则查 `optfreq`，分别判断优化、频率完整性和虚频。收敛优化缺频率时可交付优化结论，极小点为未知。已授权完成计算时才从该次收敛的最终坐标补 `freq`，核对模型、元素顺序和坐标，引用两次作业。

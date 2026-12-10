@@ -88,7 +88,7 @@ def summarize(result: dict, output: Path, mode: int | None = None, root: int | N
         "conditions": {"input_keywords": conditions["keywords"] or None, "observed": observed},
         "submitted_conditions": result.get("submitted_conditions"),
         "checks": {k: checks[k] for k in relevant_checks}, "answerable": answerable, "quantities": quantities,
-        "evidence_lines": {k: v["line"] for k, v in source.items() if k in locations},
+        "evidence": {k: {"line": v["line"]} for k, v in source.items() if k in locations},
         "missing": missing,
     }
     if diagnostics:
