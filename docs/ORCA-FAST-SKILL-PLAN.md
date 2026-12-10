@@ -4,6 +4,8 @@
 
 本文记录设计与验收口径。`orca-fast` 已实现，`run` 和 `read` 支持 `--summary`。独立安装见[仓库使用说明](../README.md#独立-orca-skills)，实测范围及成本见[三题对照](acceptance/orca-fast-20261210/README.md)。现有 `auto-orca` 继续承担初学者教学和交互解释。
 
+两份几何均需新作业时，`compare --summary` 顺序完成两个单点，核对实际几何与条件，用原始十进制能量求差，随结果给出两份原文短引及行号。B06 三次独立会话均用两次工具调用交付。相对同题教学版，整题总 token 中位数从 162,918 降至 148,212，耗时从 84.984 降至 71.406 秒。[完整性与验收要求](decisions/0085-orca-skill-fixed-geometry-comparison.md) · [双几何专项复测](acceptance/orca-fast-pair-20261210/README.md)
+
 ## 1. 从用户请求到结果
 
 | 收到的请求 | orca-fast 的动作 | 何时交付 |

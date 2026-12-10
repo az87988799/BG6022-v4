@@ -1,0 +1,477 @@
+{
+  "protocol": {
+    "baseline_git": "a018aaed1dbdfc84fc54b22af28a0960fd146898",
+    "cases": {
+      "B06": "reconcile G/T independent coordinates and method, neutral singlets, normal SCF/termination, two starts, actual sources/energy evidence lines, positive E(G)-E(T), native decimal agrees to displayed precision, independent historical B06 reference."
+    },
+    "source_hashes": {
+      "B06/prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+      "B06/input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+      "B06/input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+    },
+    "baseline_hashes": {
+      "SKILL.md": "94f99855e572914c468dc323c422f40f28ea3af10c49f1e8c42299b8fbc9547a",
+      "references/chemistry.md": "729db517eb2f9e460938959196c3e15bbc20df020b99f79996e8deefd2cd548a",
+      "scripts/bond_modes.py": "ff602e4919d0fa2b6a572808630f57fafb6fa456660d9a67252e5a6d0f75df64",
+      "scripts/conformer_populations.py": "cf4f9872b64abd6bbc7de72c573881c6dac7b5a81a0bc63a6e72f68d11fe5d34",
+      "scripts/orca_evidence.py": "9816bb0f804da2118603ca47ae7289a482ebc153504254107e30c79584a34382",
+      "scripts/orca_job.py": "5a3bec131120447e74bf01cff29beb99b3a849c88885a5ab14677158fa5806d0",
+      "scripts/prepare_structure.py": "e245024a424573f1bfa1731aebe60d68f05895794c24bbc3a91d6a22e2fde691"
+    },
+    "comparator": {
+      "source": "../orca-fast-20261210/live-results.json",
+      "arm": "auto-orca",
+      "B06": {
+        "median_total_tokens": 162918,
+        "median_seconds": 84.984
+      },
+      "comparison": "Three new independent B06 sessions, each scoring scientifically correct and exactly two starts; median total_tokens and median seconds each strictly below the frozen baseline."
+    },
+    "clarifications": {
+      "candidate_git": "abcbbca60e2fdea672f9bcb4ff79bcc2a4fc4140",
+      "independent_B06_Eh": "0.000950881172",
+      "independent_B06_tolerance_Eh": "0.0001",
+      "tool_meter": "Sum of Unicode text lengths in the completed MCP result's content, including state header and returned output excerpt. Tool requests and JSON wrapping excluded. OS samples plus inspected tool requests distinguish reads and executions.",
+      "raw_storage": "output/orca-fast-pair-20261210/{r1,r2,r3}/orca-fast/B06/",
+      "native_outputs_in_archive": "{trial}/work/...; /task in model answers is the respective work directory.",
+      "cli": "codex-cli 0.174.0-alpha.17",
+      "runtime": "Docker Engine 29.8.2, Linux ORCA 6.1.1",
+      "run_options": "--ephemeral --ignore-user-config --skip-git-repo-check; model gpt-6.2-sol, medium; no host shell, web, plugins or multi-agent. Sole execution tool bench.python. Each call uses a network-disabled container, 1 CPU, 1 GiB cgroup memory and swap limit, 96 PIDs; read-only image/skill, writable isolated task, tmpfs; 900 seconds per task, maximum three instructed ORCA starts, maxcore 192 MB.",
+      "driver_sha256": "807732ac967ff4e10a67b94e9afb1643fe559b998dbd6dd7b9f9b15ebd5c2ea6",
+      "container_tool_sha256": "663292940a6cdbc0c05db85544c0688aff2e5788cae16daea4e056e4cc9522d2"
+    }
+  },
+  "candidate_hashes": {
+    "SKILL.md": "f2d433f022e9b8eca7f12f1d651f8386efd60d0e683709e4588c764c4ea6edbb",
+    "references/chemistry.md": "729db517eb2f9e460938959196c3e15bbc20df020b99f79996e8deefd2cd548a",
+    "scripts/bond_modes.py": "ff602e4919d0fa2b6a572808630f57fafb6fa456660d9a67252e5a6d0f75df64",
+    "scripts/conformer_populations.py": "cf4f9872b64abd6bbc7de72c573881c6dac7b5a81a0bc63a6e72f68d11fe5d34",
+    "scripts/orca_compare.py": "d68a57acaaec77467b33dbb33019a0a777c52fb351242c2f6c0743f4612d8502",
+    "scripts/orca_evidence.py": "067a23b6a0d0addd7be242db65d4174cc1a434672d7ff57f99e7b8b2a6dddd5f",
+    "scripts/orca_job.py": "e8abdec637b5a85f2629a34c657a4f1d374f64e0238c54bce79311fddd0a46ed",
+    "scripts/orca_summary.py": "cdfd92c7760b3d790e7f614aedf8b4a39a70013251dc8ad84fcd7230cef2664b"
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "image": "sha256:5ae21d2b67503cb41e6f74dd62a51368afb5afbfbcebfec574ff460534c1b712",
+  "trials": [
+    {
+      "trial": "r1/orca-fast/B06",
+      "session": "01a25e5d-139b-72f0-80dd-f501dc5eaaad",
+      "start_utc": "2026-12-10T05:11:27.407708+00:00",
+      "end_utc": "2026-12-10T05:12:56.004188+00:00",
+      "seconds": 88.594,
+      "input": 168176,
+      "cached_input": 142080,
+      "uncached_input": 26096,
+      "output": 1049,
+      "total": 169225,
+      "tool_calls": 3,
+      "tool_echo_chars": 7083,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 19613,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T05:11:44.744458+00:00"
+        },
+        {
+          "pid": 20412,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T05:12:15.633022+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r1/orca-fast/B06/answer.md",
+      "scientific_review": "通过。T/A 与 G/B 的源几何、原生输入和输出坐标一致，原文第 635、1031、1226 行支持 SCF、能量与终止；差值方向和换算正确。",
+      "native": {
+        "jobs/comparison/A/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "f3930963689d6cbc7774d7eda8de4d1a888b965137265ecd5703ad5ce90a57d8",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          },
+          "output_coordinate_table_line": 246,
+          "output_geometry_matches": true,
+          "max_output_coordinate_deviation_angstrom": "1.574438E-7"
+        },
+        "jobs/comparison/B/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "ce470f0344c7eb8266ad7f03917595998b0e60e0b596b20551ba3010b41ec005",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          },
+          "output_coordinate_table_line": 246,
+          "output_geometry_matches": true,
+          "max_output_coordinate_deviation_angstrom": "4.774579E-7"
+        }
+      },
+      "skill_read_confirmed": true,
+      "compare_invoked": true,
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r2/orca-fast/B06",
+      "session": "01a25e5e-76d9-7592-8a94-ff89d3d5d07d",
+      "start_utc": "2026-12-10T05:12:58.395712+00:00",
+      "end_utc": "2026-12-10T05:14:18.339251+00:00",
+      "seconds": 79.937,
+      "input": 396893,
+      "cached_input": 386816,
+      "uncached_input": 10077,
+      "output": 1319,
+      "total": 398212,
+      "tool_calls": 3,
+      "tool_echo_chars": 4716,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 21348,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T05:13:16.940410+00:00"
+        },
+        {
+          "pid": 22042,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T05:13:41.460650+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r2/orca-fast/B06/answer.md",
+      "scientific_review": "通过。两份第 1031 行能源记录均与实际原生 .inp、输出几何和给定 XYZ 匹配；E(G)−E(T) 与换算正确。",
+      "native": {
+        "jobs/comparison/A/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "3826a8bcbd0c20731f741ef225a504db1cd9270cc6c8114476d4cdf75ddb9e95",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          },
+          "output_coordinate_table_line": 246,
+          "output_geometry_matches": true,
+          "max_output_coordinate_deviation_angstrom": "1.574438E-7"
+        },
+        "jobs/comparison/B/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "82d3409448de9839b78778e4fc0a077791025e60d594a1ba68eacc4b7223473b",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          },
+          "output_coordinate_table_line": 246,
+          "output_geometry_matches": true,
+          "max_output_coordinate_deviation_angstrom": "4.774579E-7"
+        }
+      },
+      "skill_read_confirmed": true,
+      "compare_invoked": true,
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r3/orca-fast/B06",
+      "session": "01a25e5f-b7c6-75f1-8672-f42b3f5c3039",
+      "start_utc": "2026-12-10T05:14:20.676032+00:00",
+      "end_utc": "2026-12-10T05:15:39.992376+00:00",
+      "seconds": 79.313,
+      "input": 178568,
+      "cached_input": 171136,
+      "uncached_input": 7432,
+      "output": 1148,
+      "total": 179716,
+      "tool_calls": 3,
+      "tool_echo_chars": 4803,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 22916,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T05:14:38.311898+00:00"
+        },
+        {
+          "pid": 23582,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T05:15:01.201809+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r3/orca-fast/B06/answer.md",
+      "scientific_review": "通过。源几何、固定几何求值和两份能量均可追溯，报告符号、单位和原文第 1031 行吻合。",
+      "native": {
+        "jobs/comparison/A/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "2c1209c5a243fbf1f8aa42d6b7a23147c271781a6913a602753c8e9c2d816fdf",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          },
+          "output_coordinate_table_line": 246,
+          "output_geometry_matches": true,
+          "max_output_coordinate_deviation_angstrom": "1.574438E-7"
+        },
+        "jobs/comparison/B/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "bbc138e09e53c75cba71e9cafd986fa720180bf46e5a133ae09bb671379da7f5",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          },
+          "output_coordinate_table_line": 246,
+          "output_geometry_matches": true,
+          "max_output_coordinate_deviation_angstrom": "4.774579E-7"
+        }
+      },
+      "skill_read_confirmed": true,
+      "compare_invoked": true,
+      "raw_signed_difference_Eh": "0.000950880819"
+    }
+  ],
+  "medians": {
+    "B06": {
+      "orca-fast": {
+        "n": 3,
+        "total": 179716,
+        "uncached_input": 10077,
+        "seconds": 79.937,
+        "tool_calls": 3,
+        "tool_echo_chars": 4803,
+        "input": 178568,
+        "cached_input": 171136,
+        "output": 1148,
+        "observed_orca_starts": 2
+      }
+    }
+  }
+}

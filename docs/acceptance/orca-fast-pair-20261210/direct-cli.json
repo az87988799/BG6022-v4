@@ -1,0 +1,123 @@
+{
+  "candidate_git": "aa17e6489de462b9d4b7ac122bd163654938e548",
+  "frozen_skill_file_hashes": {
+    "SKILL.md": "3cd91c9a6a5fd2d5deb95f47ae42f1741dc038bc9d36c927e70140e5631f18c9",
+    "references/chemistry.md": "729db517eb2f9e460938959196c3e15bbc20df020b99f79996e8deefd2cd548a",
+    "scripts/bond_modes.py": "ff602e4919d0fa2b6a572808630f57fafb6fa456660d9a67252e5a6d0f75df64",
+    "scripts/conformer_populations.py": "cf4f9872b64abd6bbc7de72c573881c6dac7b5a81a0bc63a6e72f68d11fe5d34",
+    "scripts/orca_compare.py": "47b97d37c10f3a7a94e7557c8d17a91ede64b934af7770fe1ba34d41f2c96ec8",
+    "scripts/orca_evidence.py": "067a23b6a0d0addd7be242db65d4174cc1a434672d7ff57f99e7b8b2a6dddd5f",
+    "scripts/orca_job.py": "3de626d778dfb92d76b06cea79e46892ad66cd32453b6d0ec71629e5efefe461",
+    "scripts/orca_summary.py": "cdfd92c7760b3d790e7f614aedf8b4a39a70013251dc8ad84fcd7230cef2664b"
+  },
+  "model_calls": 0,
+  "model_tokens": 0,
+  "started_utc": "2026-12-10T05:22:43.684457+00:00",
+  "image": "sha256:5ae21d2b67503cb41e6f74dd62a51368afb5afbfbcebfec574ff460534c1b712",
+  "run_type": "Direct Python CLI with real Linux ORCA, no model in path",
+  "end_to_end_seconds": 50.137321,
+  "end_to_end_scope": "From container creation through exit and removal; inputs staged beforehand. Archive and independent checks excluded.",
+  "cli_seconds": 49.016546,
+  "cli_scope": "In-container invocation of orca_job.py through return, including both jobs and report creation.",
+  "model_session_comparison": "Record separately from independent model sessions.",
+  "orca_primary_processes_observed": 2,
+  "cgroup_observed": {
+    "cpu_max": "100000 100000",
+    "cpuset": "0",
+    "memory_max": "1073741824"
+  },
+  "argv": [
+    "/opt/orca-agent-runtime/venv/bin/python",
+    "/skill/scripts/orca_job.py",
+    "compare",
+    "--summary",
+    "--a",
+    "input/butane_T.xyz",
+    "--b",
+    "input/butane_G.xyz",
+    "--method",
+    "r2SCAN-3c",
+    "--charge",
+    "0",
+    "--mult",
+    "1",
+    "--cores",
+    "1",
+    "--maxcore-mb",
+    "192",
+    "--out-dir",
+    "comparison"
+  ],
+  "assignment": {
+    "A": "trans (T)",
+    "B": "gauche (G)"
+  },
+  "difference_B_minus_A": {
+    "Eh": "0.000950880819",
+    "kJ/mol": "2.49653724796740516"
+  },
+  "independent_reference_Eh": "0.000950881172",
+  "reference_absolute_tolerance_Eh": "0.0001",
+  "reference_source": "../orca-36-pilot12-20261210/README.md#b06-正丁烷构象能差",
+  "tolerance_source": "first-candidate.md",
+  "absolute_difference_from_independent_reference_Eh": "3.53E-10",
+  "previous_same_environment_Eh": "0.000950880819",
+  "previous_same_environment_source": "../orca-fast-20261210/README.md",
+  "absolute_difference_from_previous_same_environment_Eh": "0E-12",
+  "members": {
+    "A": {
+      "geometry": "T",
+      "source": "input/butane_T.xyz",
+      "source_sha256": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de",
+      "job_input": "comparison/A/job.inp",
+      "output": "comparison/A/job.out",
+      "raw_output_sha256": "5cea599ac75ff2fbd78bb8eb46224971aaa074e1d31a2c1db279e900ae7c95ab",
+      "atoms": 14,
+      "max_abs_coordinate_difference_input_angstrom": "0E-14",
+      "max_abs_coordinate_difference_output_angstrom": "1.5744380E-7",
+      "energy_Eh": "-158.392169844433",
+      "quotes": {
+        "scf_convergence": {
+          "line": 635,
+          "text": "*           SCF CONVERGED AFTER   8 CYCLES          *"
+        },
+        "electronic_energy": {
+          "line": 1031,
+          "text": "FINAL SINGLE POINT ENERGY      -158.392169844433"
+        },
+        "normal_termination": {
+          "line": 1226,
+          "text": "****ORCA TERMINATED NORMALLY****"
+        }
+      }
+    },
+    "B": {
+      "geometry": "G",
+      "source": "input/butane_G.xyz",
+      "source_sha256": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+      "job_input": "comparison/B/job.inp",
+      "output": "comparison/B/job.out",
+      "raw_output_sha256": "6ad476797958e5d3f43457554e0d7bcadd2eab31e14b6611db3b3c64a710610c",
+      "atoms": 14,
+      "max_abs_coordinate_difference_input_angstrom": "0E-14",
+      "max_abs_coordinate_difference_output_angstrom": "4.7745790E-7",
+      "energy_Eh": "-158.391218963614",
+      "quotes": {
+        "scf_convergence": {
+          "line": 635,
+          "text": "*           SCF CONVERGED AFTER   8 CYCLES          *"
+        },
+        "electronic_energy": {
+          "line": 1031,
+          "text": "FINAL SINGLE POINT ENERGY      -158.391218963614"
+        },
+        "normal_termination": {
+          "line": 1226,
+          "text": "****ORCA TERMINATED NORMALLY****"
+        }
+      }
+    }
+  },
+  "evidence_archive": "direct-cli.zip",
+  "archive_sha256": "eaf2aa06f43b2e19374b4f4e5db93161baa909cb57cb87283925c2d4da2c003c"
+}
