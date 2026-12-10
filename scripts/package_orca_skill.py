@@ -1,4 +1,4 @@
-"""Build a standalone auto-orca or orca-fast skill directory from the checkout."""
+"""Build a standalone orca-teach or orca-fast skill directory from the checkout."""
 
 import argparse
 import shutil
@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 REPO = Path(__file__).resolve().parents[1]
-SHARED = REPO / "skills" / "auto-orca"
+SHARED = REPO / "skills" / "orca-teach"
 COMMON_FILES = (
     "scripts/orca_job.py",
     "scripts/orca_compare.py",
@@ -24,8 +24,8 @@ def package_skill(name: str, destination: Path) -> Path:
     if target.exists():
         raise FileExistsError(f"{target} already exists; choose a fresh destination")
     resources = COMMON_FILES
-    if name == "auto-orca":
-        resources += ("scripts/prepare_structure.py",)
+    if name == "orca-teach":
+        resources += ("scripts/prepare_structure.py", "references/teaching.md")
     destination.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination) as temporary:
         staged = Path(temporary) / name
@@ -41,7 +41,7 @@ def package_skill(name: str, destination: Path) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("skill", choices=("auto-orca", "orca-fast"))
+    parser.add_argument("skill", choices=("orca-teach", "orca-fast"))
     parser.add_argument("--dest", type=Path, default=REPO / "dist" / "skills",
                         help="parent of the new skill directory (default: dist/skills)")
     args = parser.parse_args()

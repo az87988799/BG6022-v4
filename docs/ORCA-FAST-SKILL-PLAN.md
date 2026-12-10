@@ -2,7 +2,7 @@
 
 `orca-fast` 面向已经知道要算什么、希望尽快拿到可靠结果的用户。它接收几何、计算条件或已有 ORCA 输出，交付所求物理量、单位、实际条件和可定位的原始证据。优化顺序是先保证科学结论正确，再减少重复计算、工具回显和模型轮次。
 
-本文记录设计与验收口径。`orca-fast` 已实现，`run` 和 `read` 支持 `--summary`。独立安装见[仓库使用说明](../README.md#独立-orca-skills)，实测范围及成本见[三题对照](acceptance/orca-fast-20261210/README.md)。现有 `auto-orca` 继续承担初学者教学和交互解释。
+本文记录设计与验收口径。`orca-fast` 已实现，`run` 和 `read` 支持 `--summary`。教学版现名 `orca-teach`，支持答疑、自然语言计算与结果讲解。独立安装见[仓库使用说明](../README.md#独立-orca-skills)，实测范围及成本见[三题对照](acceptance/orca-fast-20261210/README.md)。
 
 两份几何均需新作业时，`compare --summary` 顺序完成两个单点，核对实际几何与条件，用原始十进制能量求差，随结果给出两份原文短引及行号。B06 三次独立会话均用两次工具调用交付。相对同题教学版，整题总 token 中位数从 162,918 降至 148,212，耗时从 84.984 降至 71.406 秒。[完整性与验收要求](decisions/0085-orca-skill-fixed-geometry-comparison.md) · [双几何专项复测](acceptance/orca-fast-pair-20261210/README.md)
 
@@ -19,7 +19,7 @@
 
 ## 2. 用一个计算入口支撑两个 skill
 
-首版覆盖现有 XYZ 入口的 `sp`、`opt`、`freq`、`optfreq`，以及原生输入入口已支持的闭壳层单重态 TD-DFT。两份 skill 各维护自己的 `SKILL.md`；仓库只维护一份作业脚本和一份证据解析器。打包时将同一版本的必要脚本随各 skill 分发，使 `orca-fast` 可单独安装。[作业入口](../skills/auto-orca/scripts/orca_job.py) · [证据解析器](../skills/auto-orca/scripts/orca_evidence.py)
+首版覆盖现有 XYZ 入口的 `sp`、`opt`、`freq`、`optfreq`，以及原生输入入口已支持的闭壳层单重态 TD-DFT。两份 skill 各维护自己的 `SKILL.md`，仓库只维护一份作业脚本和一份证据解析器。打包时将同一版本的必要脚本随各 skill 分发，使 `orca-fast` 可单独安装。[作业入口](../skills/orca-teach/scripts/orca_job.py) · [证据解析器](../skills/orca-teach/scripts/orca_evidence.py)
 
 `orca-fast/SKILL.md` 只放触发场景、常用命令、什么时候需要追问，以及怎样交付。方法教程和全量参数表按需查阅。主文件保留一条能正确提交的完整命令，避免模型为确认参数再调用一次帮助。以下是 PowerShell 用法，示例中的计算条件由题目决定。
 

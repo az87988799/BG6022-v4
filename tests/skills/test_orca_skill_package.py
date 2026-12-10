@@ -17,13 +17,14 @@ REPO = Path(__file__).resolve().parents[2]
 def test_standalone_skill_packages_read_same_evidence(tmp_path):
     fixture = REPO / "tests/fixtures/phase_a/real_water_sp/stdout.out"
     results = []
-    for name in ("orca-fast", "auto-orca"):
+    for name in ("orca-fast", "orca-teach"):
         bundle = package_skill(name, tmp_path / name / "skills")
         assert (bundle / "SKILL.md").read_bytes() == (REPO / "skills" / name / "SKILL.md").read_bytes()
         for script in ("orca_job.py", "orca_evidence.py", "orca_summary.py", "orca_compare.py"):
-            source = REPO / "skills" / "auto-orca" / "scripts" / script
+            source = REPO / "skills" / "orca-teach" / "scripts" / script
             assert (bundle / "scripts" / script).read_bytes() == source.read_bytes()
         assert (bundle / "references/chemistry.md").is_file()
+        assert (bundle / "references/teaching.md").is_file() == (name == "orca-teach")
         result = subprocess.run(
             [sys.executable, "-E", "-B", str(bundle / "scripts/orca_job.py"), "read",
              "--output", str(fixture), "--task", "sp", "--summary"],
@@ -38,7 +39,7 @@ def test_standalone_skill_packages_read_same_evidence(tmp_path):
 
 
 @pytest.mark.backend
-@pytest.mark.parametrize("name", ["auto-orca", "orca-fast"])
+@pytest.mark.parametrize("name", ["orca-teach", "orca-fast"])
 def test_packaged_compare_runs_outside_checkout(tmp_path, name):
     bundle = package_skill(name, tmp_path / "skills")
     for label, xyz, energy in (("a", XYZ_A, ENERGY_A), ("b", XYZ_B, ENERGY_B)):

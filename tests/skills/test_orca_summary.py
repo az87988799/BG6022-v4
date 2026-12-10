@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPTS = REPO / "skills" / "auto-orca" / "scripts"
+SCRIPTS = REPO / "skills" / "orca-teach" / "scripts"
 FIXTURES = REPO / "tests" / "fixtures"
 SP = FIXTURES / "phase_a" / "real_water_sp" / "stdout.out"
 OPT = FIXTURES / "phase_b" / "independent" / "methane-opt-reference" / "stdout.out"

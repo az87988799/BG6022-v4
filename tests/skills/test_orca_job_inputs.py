@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-SKILL_DIR = Path(__file__).resolve().parents[2] / "skills" / "auto-orca"
+SKILL_DIR = Path(__file__).resolve().parents[2] / "skills" / "orca-teach"
 with patch.object(sys, "path", [str(SKILL_DIR / "scripts"), *sys.path]):
     orca_job = importlib.import_module("orca_job")
 

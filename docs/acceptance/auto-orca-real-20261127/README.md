@@ -34,8 +34,8 @@
 
 ## 技能改动与定向核验
 
-- 常用作业的完整入口放在 [SKILL.md](../../../skills/auto-orca/SKILL.md) 前部。条件齐全即可在读取几何的同一次工具调用中提交。IR 位移分析命令直接标明原子从 1 起计。
-- XYZ 的 `sp`、`opt`、`freq`、`optfreq` 均可用 `--tightscf` 将 `TightSCF` 写入第一次提交的输入。既有作业若按收敛精度验收，可以从输出核对各项实际阈值和收敛事实。[作业入口](../../../skills/auto-orca/scripts/orca_job.py)
+- 常用作业的完整入口放在 [SKILL.md](https://github.com/az87988799/BG6022-v4/blob/7eea15006ce1ee44d6429866fe794794b4bcf05d/skills/auto-orca/SKILL.md) 前部。条件齐全即可在读取几何的同一次工具调用中提交。IR 位移分析命令直接标明原子从 1 起计。
+- XYZ 的 `sp`、`opt`、`freq`、`optfreq` 均可用 `--tightscf` 将 `TightSCF` 写入第一次提交的输入。既有作业若按收敛精度验收，可以从输出核对各项实际阈值和收敛事实。[作业入口](https://github.com/az87988799/BG6022-v4/blob/7eea15006ce1ee44d6429866fe794794b4bcf05d/skills/auto-orca/scripts/orca_job.py)
 - 闭壳层单重态 TD-DFT 入口保存旧输入原件，再将其中的 `singlets true` 转成 ORCA 6.1.1 的默认单重态写法；显式 `triplets false` 仍进入提交文件。用上轮实际报错的原件另做一次真实回放，ORCA 退出码为 0，六个激发根全部算出，原件哈希吻合。[原生回放核验](native-replay.json)
 
 五项定向回归在 Python 3.11 和 3.13 通过，覆盖各类 XYZ 输入、默认条件、原生输入兼容、冲突选项和实际提交回执。技能格式校验通过。[定向回归](../../../tests/skills/test_orca_job_inputs.py)

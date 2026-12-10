@@ -45,19 +45,19 @@ Linux 后端需要本地 Docker Desktop/WSL2 及已构建的私有镜像，镜�
 
 ## 独立 ORCA skills
 
-已有计算条件、希望直接取数或核查输出时可用 `orca-fast`，初学者教学使用 `auto-orca`。从仓库根目录运行以下命令，将所选 skill 连同同版本的作业脚本、证据解析器和参考资料安装到 Codex。目标 skill 目录须为新目录。
+`orca-teach`（原 `auto-orca`）面向计算化学初学者。可以连续追问概念，也可以用一句话发起本机 ORCA 计算，看到计划、实际进展和结果判读。偏好精简数值交付时也可使用 `orca-fast`。从仓库根目录运行以下命令，将所选 skill 连同同版本的作业脚本、证据解析器和参考资料安装到 Codex。目标 skill 目录须为新目录。
 
 ```powershell
 $codexDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
-py -3 scripts/package_orca_skill.py orca-fast --dest (Join-Path $codexDir 'skills')
+py -3 scripts/package_orca_skill.py orca-teach --dest (Join-Path $codexDir 'skills')
 ```
 
-省略 `--dest` 会在 `dist/skills/` 下生成可独立分发的目录。将命令中的名称改为 `auto-orca` 即可打包教学版。提交计算时，通过 `ORCA_EXE` 或 PATH 提供本机 ORCA；只读已有输出只需 Python。
+省略 `--dest` 会在 `dist/skills/` 下生成可独立分发的目录。将命令中的名称改为 `orca-fast` 即可打包速算版。提交计算时，通过 `ORCA_EXE` 或 PATH 提供本机 ORCA。只读已有输出只需 Python。
 
 两份给定 XYZ 都需要气相单点时，下面的命令按 `E(B) − E(A)` 求电子能差。将计算条件换为题目指定值，`--out-dir` 使用新目录。
 
 ```powershell
-$job = Join-Path $codexDir 'skills/orca-fast/scripts/orca_job.py'
+$job = Join-Path $codexDir 'skills/orca-teach/scripts/orca_job.py'
 py -3 $job compare --summary --a A.xyz --b B.xyz --method PBE0 --basis def2-SVP --charge 0 --mult 1 --cores 1 --maxcore-mb 192 --out-dir jobs/comparison
 ```
 
