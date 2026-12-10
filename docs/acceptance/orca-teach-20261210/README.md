@@ -12,6 +12,47 @@
 
 ![ORCA Teach 从学生提问、规划与执行到核对水分子振动位移，将模式 6 归属为弯曲振动](water/orca-teach-workflow.png)
 
+[English workflow diagram (PNG)](water/orca-teach-workflow-en.png)
+
+<details>
+<summary>English image localization prompt</summary>
+
+Localize the supplied Chinese ORCA Teach infographic into English. Deliver one clean, publication-ready 3:2 landscape image. Use the source as the layout and artwork reference: four stacked green-outlined flow boxes on the left, linked downward with arrows, the final arrow leading right into a large result panel with a bent water molecule. Preserve the white background, dark navy text, green connectors, orange numerical highlight, atom colors, O/H labels, 105° arc and outward curved motion arrows. Fit fluent English legibly with generous padding, adjusting font sizes and line wraps as needed. English text and chemical notation only. Use these exact words:
+
+Title: “ORCA Teach Workflow”
+Subtitle: “Example · Identifying the bending mode in the IR spectrum of gas-phase water”
+
+First box:
+“The student asks a question”
+“Here’s water.xyz. Which IR peak corresponds to the bending vibration?”
+
+Second box:
+“The tutor explains the plan”
+“First optimize the geometry, then calculate vibrational frequencies and IR intensities.”
+“Gas phase · Neutral singlet · PBE0/def2-TZVP”
+
+Third box:
+“ORCA runs the calculation”
+“One job handles both geometry optimization and frequency analysis.”
+
+Fourth box:
+“The tutor checks the output”
+“The geometry has converged. All three vibrational frequencies are positive.”
+“Match the atomic displacements to the IR peaks by mode number.”
+
+Right panel:
+“Mode 6 · H–O–H bending”
+“1622.48 cm⁻¹”
+“IR intensity  81.96 km/mol”
+Molecule labels: H, O, H and 105°.
+Question bubble: “How do we know it’s a bending mode?”
+Answer bubble: “The bond angle changes while both O–H bond lengths stay nearly constant.”
+Bottom source strip: “IR spectrum · job.out, line 3216”
+
+Typeset the inverse-centimetre unit with a superscript minus one, and use the digit zero in PBE0. Include all four distinct process boxes and both speech bubbles; keep text inside each frame. The element O is the letter O.
+
+</details>
+
 <details>
 <summary>GPT 生图提示词</summary>
 
