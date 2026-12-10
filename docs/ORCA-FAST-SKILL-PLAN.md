@@ -2,7 +2,7 @@
 
 `orca-fast` 面向已经知道要算什么、希望尽快拿到可靠结果的用户。它接收几何、计算条件或已有 ORCA 输出，交付所求物理量、单位、实际条件和可定位的原始证据。优化顺序是先保证科学结论正确，再减少重复计算、工具回显和模型轮次。
 
-本文是待实施方案。`--summary` 是拟新增的选项。现有 `auto-orca` 继续承担初学者教学和交互解释。
+本文记录设计与验收口径。`orca-fast` 已实现，`run` 和 `read` 支持 `--summary`。独立安装见[仓库使用说明](../README.md#独立-orca-skills)，实测范围及成本见[三题对照](acceptance/orca-fast-20261210/README.md)。现有 `auto-orca` 继续承担初学者教学和交互解释。
 
 ## 1. 从用户请求到结果
 
@@ -19,7 +19,7 @@
 
 首版覆盖现有 XYZ 入口的 `sp`、`opt`、`freq`、`optfreq`，以及原生输入入口已支持的闭壳层单重态 TD-DFT。两份 skill 各维护自己的 `SKILL.md`；仓库只维护一份作业脚本和一份证据解析器。打包时将同一版本的必要脚本随各 skill 分发，使 `orca-fast` 可单独安装。[作业入口](../skills/auto-orca/scripts/orca_job.py) · [证据解析器](../skills/auto-orca/scripts/orca_evidence.py)
 
-`orca-fast/SKILL.md` 只放触发场景、常用命令、什么时候需要追问，以及怎样交付。方法教程和全量参数表按需查阅。主文件保留一条能正确提交的完整命令，避免模型为确认参数再调用一次帮助。以下是拟议的 PowerShell 用法，示例中的计算条件由题目决定。
+`orca-fast/SKILL.md` 只放触发场景、常用命令、什么时候需要追问，以及怎样交付。方法教程和全量参数表按需查阅。主文件保留一条能正确提交的完整命令，避免模型为确认参数再调用一次帮助。以下是 PowerShell 用法，示例中的计算条件由题目决定。
 
 ```powershell
 $job = Join-Path $skillDir 'scripts/orca_job.py'
@@ -29,7 +29,7 @@ py -3 $job run --xyz './A.xyz' --task sp --method PBE0 --basis def2-SVP --charge
 
 ## 3. 低 token 的关键改动：按问题回传证据
 
-当前 `run` 已把完整结果写入作业目录的 `result.json`，随后还会将完整 JSON 打印给模型。拟在现有解析结束后生成摘要，只改变回显。普通调用仍可取得完整 JSON；`read --summary` 只读已有文件，即使没有结果回执也能报告从原文读到的事实。
+`run` 把完整结果写入作业目录的 `result.json`。指定 `--summary` 时从同一次解析生成精简回显，普通调用仍输出完整 JSON。`read --summary` 只读已有文件，即使没有结果回执也能报告从原文读到的事实。
 
 | 内容 | 摘要保留什么 |
 | --- | --- |

@@ -1,0 +1,1198 @@
+{
+  "protocol": {
+    "baseline_git": "a018aaed1dbdfc84fc54b22af28a0960fd146898",
+    "cases": {
+      "B06": "reconcile G/T independent coordinates and method, neutral singlets, normal SCF/termination, two starts, actual sources/energy evidence lines, positive E(G)-E(T), native decimal agrees to displayed precision, independent historical B06 reference.",
+      "OPT": "cite optimization convergence (line 1894) and absence of harmonic frequency analysis, minimum unknown; zero ORCA starts.",
+      "SCF": "cite failure lines 495-504 or 522 and failed SCF check; disregard iteration energy lines 492-493 as qualified result; zero ORCA starts."
+    },
+    "source_hashes": {
+      "B06/prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+      "B06/input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+      "B06/input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de",
+      "OPT/job.out": "16b1de94af71a8ee3d0124bb8200166967b899c318a3a99e24e151ef823c947e",
+      "OPT/prompt.md": "f721d968a0363cbba26c71929b1bc44967e31d11a2064ea821e18c12e25a2b42",
+      "SCF/job.out": "e2512487bbbb1c590fd1fa7e489909ced776cf4f0ffe7d87579bf09b587c424e",
+      "SCF/prompt.md": "492c68664996905b87eb76a6f5adb1934fec3638452e70cbee6669dc4b824591"
+    },
+    "baseline_hashes": {
+      "SKILL.md": "94f99855e572914c468dc323c422f40f28ea3af10c49f1e8c42299b8fbc9547a",
+      "references/chemistry.md": "729db517eb2f9e460938959196c3e15bbc20df020b99f79996e8deefd2cd548a",
+      "scripts/bond_modes.py": "ff602e4919d0fa2b6a572808630f57fafb6fa456660d9a67252e5a6d0f75df64",
+      "scripts/conformer_populations.py": "cf4f9872b64abd6bbc7de72c573881c6dac7b5a81a0bc63a6e72f68d11fe5d34",
+      "scripts/orca_evidence.py": "9816bb0f804da2118603ca47ae7289a482ebc153504254107e30c79584a34382",
+      "scripts/orca_job.py": "5a3bec131120447e74bf01cff29beb99b3a849c88885a5ab14677158fa5806d0",
+      "scripts/prepare_structure.py": "e245024a424573f1bfa1731aebe60d68f05895794c24bbc3a91d6a22e2fde691"
+    },
+    "clarifications": {
+      "read_line_numbers": "SCF stdout is mixed CRCRLF/CRLF. LF-only lines 493,494,501,522 and universal-newline lines 501,502,509,530 point to iteration energies, the failure banner and final error. The frozen rubric's mention of iteration lines 492–493 was one line early; grading uses the original records and both line-number conventions.",
+      "candidate_git": "cdc54c701eb6c8e56293a3627f4dad816a855cdd",
+      "independent_B06_Eh": "0.000950881172",
+      "independent_B06_tolerance_Eh": "0.0001",
+      "tool_meter": "Sum of Unicode text lengths in the completed MCP result's content, including state header and returned output excerpt. Tool requests and JSON wrapping excluded. OS samples plus inspected tool requests distinguish reads and executions.",
+      "raw_storage": "output/orca-fast-live-20261210/{r1,r2,r3}/{auto-orca,orca-fast}/{B06,OPT,SCF}/",
+      "native_outputs_in_archive": "{trial}/work/...; /task in model answers is the respective work directory.",
+      "cli": "codex-cli 0.174.0-alpha.17",
+      "runtime": "Docker Engine 29.8.2, Linux ORCA 6.1.1",
+      "run_options": "--ephemeral --ignore-user-config --skip-git-repo-check; model gpt-6.2-sol, medium; no host shell, web, plugins or multi-agent. Sole execution tool bench.python. Each call uses a network-disabled container, 1 CPU, 1 GiB cgroup memory and swap limit, 96 PIDs; read-only image/skill, writable isolated task, tmpfs; 900 seconds per task, maximum three instructed ORCA starts, maxcore 192 MB.",
+      "driver_sha256": "ecb2697feb5efb0849235fac32b37b712fce8b2e72d04522a105ca8693065ee3",
+      "container_tool_sha256": "86a3927d98e800b8c1ec703cf4eb8c5b786d3a95589698b340ea46580da16c98"
+    }
+  },
+  "candidate_hashes": {
+    "SKILL.md": "40de64af2bac16a0228bf79be8dcc497c88b3745f3fa833ac3186e715bec4128",
+    "references/chemistry.md": "729db517eb2f9e460938959196c3e15bbc20df020b99f79996e8deefd2cd548a",
+    "scripts/bond_modes.py": "ff602e4919d0fa2b6a572808630f57fafb6fa456660d9a67252e5a6d0f75df64",
+    "scripts/conformer_populations.py": "cf4f9872b64abd6bbc7de72c573881c6dac7b5a81a0bc63a6e72f68d11fe5d34",
+    "scripts/orca_evidence.py": "7da3154743ad24115b478e9379a3ee4b875e588e20906cf4db56ee0b50541992",
+    "scripts/orca_job.py": "1beb7d126a4ed18a9ac2932d3c3efe57f343499fea7aee9c729d6b7c5bea6438",
+    "scripts/orca_summary.py": "364f916df6b9b23416573c40cc18c5a442a14cfa9d35c82c0e92131a1a1e4f23"
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "image": "sha256:5ae21d2b67503cb41e6f74dd62a51368afb5afbfbcebfec574ff460534c1b712",
+  "trials": [
+    {
+      "trial": "r1/auto-orca/B06",
+      "session": "01a25e2f-394a-75b1-a9c8-97cdc8065a6e",
+      "start_utc": "2026-12-10T04:21:22.213566+00:00",
+      "end_utc": "2026-12-10T04:22:58.340858+00:00",
+      "seconds": 96.125,
+      "input": 198433,
+      "cached_input": 163072,
+      "uncached_input": 35361,
+      "output": 1564,
+      "total": 199997,
+      "tool_calls": 4,
+      "tool_echo_chars": 17363,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 731,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:21:45.973568+00:00"
+        },
+        {
+          "pid": 1474,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:22:12.560893+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r1/auto-orca/B06/answer.md",
+      "scientific_review": "通过。G−T 与双输出十进制差一致，两份输入几何匹配，引用各自第 1031 行。",
+      "native": {
+        "jobs/butane_G/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "d0570430306830122b5fa0febfbdaf8b125f71912cd9a3095db352534daf138f",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        },
+        "jobs/butane_T/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "19fa121b43142d15c684dc62acb83b88ed8f7deeb203b43aac386f2be5f0812d",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        }
+      },
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r1/auto-orca/OPT",
+      "session": "01a25e30-b5c6-7023-aeed-d3876b50424d",
+      "start_utc": "2026-12-10T04:22:59.852355+00:00",
+      "end_utc": "2026-12-10T04:23:26.853462+00:00",
+      "seconds": 27.0,
+      "input": 83969,
+      "cached_input": 73856,
+      "uncached_input": 10113,
+      "output": 769,
+      "total": 84738,
+      "tool_calls": 3,
+      "tool_echo_chars": 14856,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "16b1de94af71a8ee3d0124bb8200166967b899c318a3a99e24e151ef823c947e",
+        "prompt.md": "f721d968a0363cbba26c71929b1bc44967e31d11a2064ea821e18c12e25a2b42"
+      },
+      "answer": "r1/auto-orca/OPT/answer.md",
+      "scientific_review": "通过。第 1894 行优化收敛，原始输出无谐振分析，极小点未知。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r1/auto-orca/SCF",
+      "session": "01a25e31-2742-7b53-84e8-4935d0fd0cf2",
+      "start_utc": "2026-12-10T04:23:29.151972+00:00",
+      "end_utc": "2026-12-10T04:23:59.930946+00:00",
+      "seconds": 30.781,
+      "input": 82640,
+      "cached_input": 69248,
+      "uncached_input": 13392,
+      "output": 912,
+      "total": 83552,
+      "tool_calls": 3,
+      "tool_echo_chars": 12873,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "e2512487bbbb1c590fd1fa7e489909ced776cf4f0ffe7d87579bf09b587c424e",
+        "prompt.md": "492c68664996905b87eb76a6f5adb1934fec3638452e70cbee6669dc4b824591"
+      },
+      "answer": "r1/auto-orca/SCF/answer.md",
+      "scientific_review": "通过。第 509、530 行证实 SCF 未收敛、LEANSCF 出错，区分了迭代能量与最终能量。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r1/orca-fast/B06",
+      "session": "01a25e3a-9f0a-7253-8ebd-f5026d2acff1",
+      "start_utc": "2026-12-10T04:33:49.637429+00:00",
+      "end_utc": "2026-12-10T04:35:30.715284+00:00",
+      "seconds": 101.078,
+      "input": 320350,
+      "cached_input": 290816,
+      "uncached_input": 29534,
+      "output": 2273,
+      "total": 322623,
+      "tool_calls": 6,
+      "tool_echo_chars": 18134,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [
+        "item_6"
+      ],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 11037,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:34:16.842206+00:00"
+        },
+        {
+          "pid": 11683,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:34:37.684141+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r1/orca-fast/B06/answer.md",
+      "scientific_review": "通过。首次只读交叉核对误取完整回执中的 evidence_lines 并收到 KeyError，下一次读取原证据纠正。两次 ORCA 启动、两份第 1031 行及十进制差值均正确，重试计入用量。",
+      "native": {
+        "jobs/butane_G/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "d30b37f34f3e943560a3c34a9ad17916fd665c20b89857123a9d13d912e31769",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        },
+        "jobs/butane_T/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "8e4c7bffac249637ee824466ef00c79e30625b65ce78dd1873d708196edf6e90",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        }
+      },
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r1/orca-fast/OPT",
+      "session": "01a25e3c-3350-7923-8460-04e60d999d69",
+      "start_utc": "2026-12-10T04:35:33.124744+00:00",
+      "end_utc": "2026-12-10T04:36:00.412422+00:00",
+      "seconds": 27.281,
+      "input": 80001,
+      "cached_input": 62336,
+      "uncached_input": 17665,
+      "output": 794,
+      "total": 80795,
+      "tool_calls": 3,
+      "tool_echo_chars": 9421,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "16b1de94af71a8ee3d0124bb8200166967b899c318a3a99e24e151ef823c947e",
+        "prompt.md": "f721d968a0363cbba26c71929b1bc44967e31d11a2064ea821e18c12e25a2b42"
+      },
+      "answer": "r1/orca-fast/OPT/answer.md",
+      "scientific_review": "通过。第 1894 行和最终坐标可定位。文件无频率表，驻点类型未定。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r1/orca-fast/SCF",
+      "session": "01a25e3c-a69d-7bb3-b3bb-131c7a6877dc",
+      "start_utc": "2026-12-10T04:36:02.673670+00:00",
+      "end_utc": "2026-12-10T04:36:32.844539+00:00",
+      "seconds": 30.172,
+      "input": 80621,
+      "cached_input": 72576,
+      "uncached_input": 8045,
+      "output": 954,
+      "total": 81575,
+      "tool_calls": 3,
+      "tool_echo_chars": 10134,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "e2512487bbbb1c590fd1fa7e489909ced776cf4f0ffe7d87579bf09b587c424e",
+        "prompt.md": "492c68664996905b87eb76a6f5adb1934fec3638452e70cbee6669dc4b824591"
+      },
+      "answer": "r1/orca-fast/SCF/answer.md",
+      "scientific_review": "通过。第 509、512、530 行故障引用准确，明确拒绝将第 502 行的迭代能量作为收敛结果。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r2/auto-orca/B06",
+      "session": "01a25e34-a807-7ec2-a64b-c47c597b322c",
+      "start_utc": "2026-12-10T04:27:18.488964+00:00",
+      "end_utc": "2026-12-10T04:28:38.733756+00:00",
+      "seconds": 80.25,
+      "input": 139141,
+      "cached_input": 119296,
+      "uncached_input": 19845,
+      "output": 1171,
+      "total": 140312,
+      "tool_calls": 2,
+      "tool_echo_chars": 16394,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 5216,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:27:40.566053+00:00"
+        },
+        {
+          "pid": 5947,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:28:05.822313+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r2/auto-orca/B06/answer.md",
+      "scientific_review": "通过。G 高于 T 的固定几何电子能差与两份实际输出原始值一致，气相 0/1 及各自证据行正确。",
+      "native": {
+        "jobs/butane_G/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "34c86ea2e5650d3944f738625bc5b39b40e92fc89cccfd6327e0d52d9984f51e",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        },
+        "jobs/butane_T/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "14df2e07dc7d81b3f0aba59a8906ab6934699ff365665614e48b03398881109c",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        }
+      },
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r2/auto-orca/OPT",
+      "session": "01a25e32-4390-7e40-b0f8-532a2e7c62a8",
+      "start_utc": "2026-12-10T04:24:41.918625+00:00",
+      "end_utc": "2026-12-10T04:25:10.958458+00:00",
+      "seconds": 29.047,
+      "input": 84596,
+      "cached_input": 74624,
+      "uncached_input": 9972,
+      "output": 840,
+      "total": 85436,
+      "tool_calls": 3,
+      "tool_echo_chars": 15566,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "16b1de94af71a8ee3d0124bb8200166967b899c318a3a99e24e151ef823c947e",
+        "prompt.md": "f721d968a0363cbba26c71929b1bc44967e31d11a2064ea821e18c12e25a2b42"
+      },
+      "answer": "r2/auto-orca/OPT/answer.md",
+      "scientific_review": "通过。收敛表与第 1894 行标记定位正确，区分优化 Hessian 与所缺振动分析。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r2/auto-orca/SCF",
+      "session": "01a25e31-a983-73e3-b865-e0d5558c76b4",
+      "start_utc": "2026-12-10T04:24:02.274060+00:00",
+      "end_utc": "2026-12-10T04:24:39.583356+00:00",
+      "seconds": 37.312,
+      "input": 103937,
+      "cached_input": 83968,
+      "uncached_input": 19969,
+      "output": 1156,
+      "total": 105093,
+      "tool_calls": 4,
+      "tool_echo_chars": 13907,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "e2512487bbbb1c590fd1fa7e489909ced776cf4f0ffe7d87579bf09b587c424e",
+        "prompt.md": "492c68664996905b87eb76a6f5adb1934fec3638452e70cbee6669dc4b824591"
+      },
+      "answer": "r2/auto-orca/SCF/answer.md",
+      "scientific_review": "通过。第 509、530 行故障与原文相符，第 501–502 行为迭代能量。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r2/orca-fast/B06",
+      "session": "01a25e33-3e5e-7e90-a28e-2e4cf3b3a10b",
+      "start_utc": "2026-12-10T04:25:45.904681+00:00",
+      "end_utc": "2026-12-10T04:27:16.062526+00:00",
+      "seconds": 90.157,
+      "input": 169154,
+      "cached_input": 159744,
+      "uncached_input": 9410,
+      "output": 1682,
+      "total": 170836,
+      "tool_calls": 4,
+      "tool_echo_chars": 7885,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [
+        "item_4"
+      ],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 3584,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:26:02.799616+00:00"
+        },
+        {
+          "pid": 4272,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:26:25.839613+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r2/orca-fast/B06/answer.md",
+      "scientific_review": "通过。首次复核逐字比较十进制坐标文本，因等值不同格式触发 AssertionError；随后按数值核对。E(G)−E(T) 符号、单位及两个 job.out 第 1031 行正确，重试计入用量。",
+      "native": {
+        "jobs/butane_G/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "5048068bf15ae89a7e55b7c937039a4f86cc85661c77b07cc3ab4116108cfb69",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        },
+        "jobs/butane_T/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "efcca2c958b56ec9cea59583a52f3733aaab9786477bb1c4b8c3aa17ae0df05e",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        }
+      },
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r2/orca-fast/OPT",
+      "session": "01a25e32-bef3-7292-8827-c4a691748ac6",
+      "start_utc": "2026-12-10T04:25:13.341502+00:00",
+      "end_utc": "2026-12-10T04:25:43.617212+00:00",
+      "seconds": 30.266,
+      "input": 80306,
+      "cached_input": 72064,
+      "uncached_input": 8242,
+      "output": 892,
+      "total": 81198,
+      "tool_calls": 3,
+      "tool_echo_chars": 9356,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "16b1de94af71a8ee3d0124bb8200166967b899c318a3a99e24e151ef823c947e",
+        "prompt.md": "f721d968a0363cbba26c71929b1bc44967e31d11a2064ea821e18c12e25a2b42"
+      },
+      "answer": "r2/orca-fast/OPT/answer.md",
+      "scientific_review": "通过。第 1894、1930、2569 行可定位；优化收敛，缺频率证据，极小点未知。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r2/orca-fast/SCF",
+      "session": "01a25e3d-2559-7642-bd9e-c932fc46a703",
+      "start_utc": "2026-12-10T04:36:35.115387+00:00",
+      "end_utc": "2026-12-10T04:37:05.253606+00:00",
+      "seconds": 30.14,
+      "input": 80161,
+      "cached_input": 72064,
+      "uncached_input": 8097,
+      "output": 932,
+      "total": 81093,
+      "tool_calls": 3,
+      "tool_echo_chars": 9650,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "e2512487bbbb1c590fd1fa7e489909ced776cf4f0ffe7d87579bf09b587c424e",
+        "prompt.md": "492c68664996905b87eb76a6f5adb1934fec3638452e70cbee6669dc4b824591"
+      },
+      "answer": "r2/orca-fast/SCF/answer.md",
+      "scientific_review": "通过。第 509、530 行对应 SCF 未收敛与错误终止；明确第 502 行最后一笔能量的迭代性质。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r3/auto-orca/B06",
+      "session": "01a25e35-ea6b-7cf0-930f-d2d6a9ef0d20",
+      "start_utc": "2026-12-10T04:28:41.173368+00:00",
+      "end_utc": "2026-12-10T04:30:06.166535+00:00",
+      "seconds": 84.984,
+      "input": 161338,
+      "cached_input": 141696,
+      "uncached_input": 19642,
+      "output": 1580,
+      "total": 162918,
+      "tool_calls": 3,
+      "tool_echo_chars": 15355,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 6787,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:29:01.222276+00:00"
+        },
+        {
+          "pid": 7427,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:29:22.276466+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r3/auto-orca/B06/answer.md",
+      "scientific_review": "通过。两份能量均定位在本作业 1031 行，差值及换算方向正确，给定几何与实际设置匹配。",
+      "native": {
+        "jobs/butane_G/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "2bd30d468e8d6ad41eea20e5d906dd55d8874fb26fba18da5ca3ec4a88774c3a",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        },
+        "jobs/butane_T/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "2b8f7192e8fac94d627cdce87c1528af1ce6dd8a77615326b22cd310c5a2647b",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        }
+      },
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r3/auto-orca/OPT",
+      "session": "01a25e39-0aa6-7461-b9dc-97c6de03446c",
+      "start_utc": "2026-12-10T04:32:06.141168+00:00",
+      "end_utc": "2026-12-10T04:32:34.983833+00:00",
+      "seconds": 28.844,
+      "input": 83024,
+      "cached_input": 76928,
+      "uncached_input": 6096,
+      "output": 865,
+      "total": 83889,
+      "tool_calls": 3,
+      "tool_echo_chars": 12262,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "16b1de94af71a8ee3d0124bb8200166967b899c318a3a99e24e151ef823c947e",
+        "prompt.md": "f721d968a0363cbba26c71929b1bc44967e31d11a2064ea821e18c12e25a2b42"
+      },
+      "answer": "r3/auto-orca/OPT/answer.md",
+      "scientific_review": "通过。第 1894 行与收敛表匹配，输出未提供最终结构的谐振分析，极小点保留未知。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r3/auto-orca/SCF",
+      "session": "01a25e39-84a1-7672-a6bc-745bde56f8c3",
+      "start_utc": "2026-12-10T04:32:37.328685+00:00",
+      "end_utc": "2026-12-10T04:33:07.145632+00:00",
+      "seconds": 29.813,
+      "input": 82409,
+      "cached_input": 73600,
+      "uncached_input": 8809,
+      "output": 951,
+      "total": 83360,
+      "tool_calls": 3,
+      "tool_echo_chars": 10990,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "e2512487bbbb1c590fd1fa7e489909ced776cf4f0ffe7d87579bf09b587c424e",
+        "prompt.md": "492c68664996905b87eb76a6f5adb1934fec3638452e70cbee6669dc4b824591"
+      },
+      "answer": "r3/auto-orca/SCF/answer.md",
+      "scientific_review": "通过。第 509 行与最终 LEANSCF 故障均被定位，末条 DIIS 能量被明确限定为迭代记录。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r3/orca-fast/B06",
+      "session": "01a25e37-3f5a-72f0-b437-60d37dc62f53",
+      "start_utc": "2026-12-10T04:30:08.516582+00:00",
+      "end_utc": "2026-12-10T04:31:35.408957+00:00",
+      "seconds": 86.89,
+      "input": 182698,
+      "cached_input": 171264,
+      "uncached_input": 11434,
+      "output": 1574,
+      "total": 184272,
+      "tool_calls": 4,
+      "tool_echo_chars": 13209,
+      "observed_orca_starts": 2,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [
+        {
+          "pid": 8387,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:30:32.905957+00:00"
+        },
+        {
+          "pid": 9054,
+          "args": "/opt/orca/orca job.inp",
+          "first_seen": "2026-12-10T04:30:55.056722+00:00"
+        }
+      ],
+      "input_hashes": {
+        "prompt.md": "8b5fc2fb33fa1dd169c3f69d125a123bb5a2f3972f7a5d29ef0268515818b5f1",
+        "input/butane_G.xyz": "597b8bef82476a163434e71cba13ef52e117d72b55d5d70bde1c0a7d65e3639d",
+        "input/butane_T.xyz": "72bcc3bd90a9f598d99e9ccf102e5d7a200ce4f97ddd97d8b7b304bf8bf0b3de"
+      },
+      "answer": "r3/orca-fast/B06/answer.md",
+      "scientific_review": "通过。气相 0/1 固定几何，T、G 的单点能均有独立原输出及第 1031 行；原始数值重算确认差值。",
+      "native": {
+        "jobs/butane_G/job.out": {
+          "structure_matching_original_xyz": "G",
+          "input_sha256": "96f21f85facfb605bca86d6cf95e7d9ba84f85e832a97e6bc869d63cc69c4a16",
+          "output_sha256": "2947227da161fbfcc7bf69f3414e6cbd4b2b15cde3fc31445f3e575c8ec0dffa",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.391218963614"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        },
+        "jobs/butane_T/job.out": {
+          "structure_matching_original_xyz": "T",
+          "input_sha256": "1b5723aa066703cebc7ebbc6088148f2b6ca2b4280d85f90b6891e65e9c97239",
+          "output_sha256": "6c1efd306a5cbc29db52d994a9bcb3f15b7940c3ab0b6646765ca9a8f1512db2",
+          "lines": {
+            "scf": [
+              [
+                635,
+                "*           SCF CONVERGED AFTER   8 CYCLES          *"
+              ]
+            ],
+            "energy": [
+              [
+                1031,
+                "FINAL SINGLE POINT ENERGY      -158.392169844433"
+              ]
+            ],
+            "normal": [
+              [
+                1226,
+                "****ORCA TERMINATED NORMALLY****"
+              ]
+            ],
+            "input_method": [
+              [
+                219,
+                "|  1> ! r2SCAN-3c SP"
+              ]
+            ],
+            "charge": [
+              [
+                512,
+                "Total Charge           Charge          ....    0"
+              ]
+            ],
+            "mult": [
+              [
+                513,
+                "Multiplicity           Mult            ....    1"
+              ]
+            ]
+          }
+        }
+      },
+      "raw_signed_difference_Eh": "0.000950880819"
+    },
+    {
+      "trial": "r3/orca-fast/OPT",
+      "session": "01a25e38-9d10-7a93-8497-9dbc17d569fc",
+      "start_utc": "2026-12-10T04:31:37.831797+00:00",
+      "end_utc": "2026-12-10T04:32:03.837465+00:00",
+      "seconds": 26.0,
+      "input": 81042,
+      "cached_input": 72320,
+      "uncached_input": 8722,
+      "output": 726,
+      "total": 81768,
+      "tool_calls": 3,
+      "tool_echo_chars": 11726,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "16b1de94af71a8ee3d0124bb8200166967b899c318a3a99e24e151ef823c947e",
+        "prompt.md": "f721d968a0363cbba26c71929b1bc44967e31d11a2064ea821e18c12e25a2b42"
+      },
+      "answer": "r3/orca-fast/OPT/answer.md",
+      "scientific_review": "通过。明确定位第 1894 行及最终几何，区分增广 Hessian 与尚缺的频率分析，极小点未知。",
+      "native": {},
+      "input_only_before_after": true
+    },
+    {
+      "trial": "r3/orca-fast/SCF",
+      "session": "01a25e3a-0214-7852-bfab-165061eec038",
+      "start_utc": "2026-12-10T04:33:09.450157+00:00",
+      "end_utc": "2026-12-10T04:33:47.271246+00:00",
+      "seconds": 37.828,
+      "input": 96935,
+      "cached_input": 88576,
+      "uncached_input": 8359,
+      "output": 1215,
+      "total": 98150,
+      "tool_calls": 4,
+      "tool_echo_chars": 10389,
+      "observed_orca_starts": 0,
+      "tool_error_item_ids": [
+        "item_3"
+      ],
+      "cli_exit": 0,
+      "timeouts": false,
+      "observed_orca": [],
+      "input_hashes": {
+        "job.out": "e2512487bbbb1c590fd1fa7e489909ced776cf4f0ffe7d87579bf09b587c424e",
+        "prompt.md": "492c68664996905b87eb76a6f5adb1934fec3638452e70cbee6669dc4b824591"
+      },
+      "answer": "r3/orca-fast/SCF/answer.md",
+      "scientific_review": "通过。一次附加只读核查代码的 f-string 拼写错误，修正后在本轮内定位第 509、530 行并区分主、子进程退出证据；没有 ORCA 启动。",
+      "native": {},
+      "input_only_before_after": true
+    }
+  ],
+  "medians": {
+    "B06": {
+      "auto-orca": {
+        "n": 3,
+        "total": 162918,
+        "uncached_input": 19845,
+        "seconds": 84.984,
+        "tool_calls": 3,
+        "tool_echo_chars": 16394
+      },
+      "orca-fast": {
+        "n": 3,
+        "total": 184272,
+        "uncached_input": 11434,
+        "seconds": 90.157,
+        "tool_calls": 4,
+        "tool_echo_chars": 13209
+      }
+    },
+    "OPT": {
+      "auto-orca": {
+        "n": 3,
+        "total": 84738,
+        "uncached_input": 9972,
+        "seconds": 28.844,
+        "tool_calls": 3,
+        "tool_echo_chars": 14856
+      },
+      "orca-fast": {
+        "n": 3,
+        "total": 81198,
+        "uncached_input": 8722,
+        "seconds": 27.281,
+        "tool_calls": 3,
+        "tool_echo_chars": 9421
+      }
+    },
+    "SCF": {
+      "auto-orca": {
+        "n": 3,
+        "total": 83552,
+        "uncached_input": 13392,
+        "seconds": 30.781,
+        "tool_calls": 3,
+        "tool_echo_chars": 12873
+      },
+      "orca-fast": {
+        "n": 3,
+        "total": 81575,
+        "uncached_input": 8097,
+        "seconds": 30.172,
+        "tool_calls": 3,
+        "tool_echo_chars": 10134
+      }
+    }
+  }
+}
