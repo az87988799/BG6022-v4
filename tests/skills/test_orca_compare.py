@@ -1,7 +1,10 @@
 """Exercise the compare CLI using fixed synthetic ORCA outputs, with no scientific process."""
 
+import importlib
+import io
 import json
 import sys
+from contextlib import redirect_stderr, redirect_stdout
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,7 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
-from tests.skills.test_orca_summary import invoke
+from tests.skills.test_orca_summary import SCRIPTS, invoke
 
 # Same composition, different geometries and element order. ORCA prints Å to six places.
 XYZ_A = "3\nwater A, units=angstrom\nO 0 0 0\nH 0.96000043 0 0\nH 0 0.94 0\n"
@@ -45,6 +48,16 @@ def compare_args(tmp_path):
             "--cores", 1, "--maxcore-mb", 192, "--orca", sys.executable, "--out-dir", tmp_path / "pair")
 
 
+def invoke_text(*args):
+    stdout = io.StringIO()
+    with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+        job = importlib.import_module("orca_job")
+        with io.TextIOWrapper(io.BytesIO(), encoding="utf-8") as stderr:
+            with patch.object(sys, "argv", ["orca_job.py", *map(str, args)]), redirect_stdout(stdout), redirect_stderr(stderr):
+                code = job.main()
+    return code, stdout.getvalue()
+
+
 def compare_with_outputs(args, *outputs):
     pending = iter(outputs)
     attempts = []
@@ -58,10 +71,12 @@ def compare_with_outputs(args, *outputs):
         stdout.write(output.encode())
         return SimpleNamespace(returncode=0)
 
+    summary = "--summary" in args
     with patch("subprocess.run", side_effect=launch):
-        code, result = invoke(*args)
+        code, result = (invoke_text if summary else invoke)(*args)
     report = attempts[0].parent / "comparison.json"
-    assert json.loads(report.read_bytes()) == result
+    if not summary:
+        assert json.loads(report.read_bytes()) == result
     return code, result, attempts
 
 
@@ -163,3 +178,35 @@ def test_second_launch_error_leaves_a_result_and_b_diagnostic(compare_args):
     assert b["diagnostics"]["launch_error"] == "runtime unavailable during second launch"
     assert not b.get("energy")
     assert result["difference"] is None
+
+
+def test_summary_quotes_each_original_line_and_locates_the_receipts(compare_args, tmp_path):
+    code, text, attempts = compare_with_outputs(
+        (*compare_args, "--summary"), output_excerpt(XYZ_A, ENERGY_A), output_excerpt(XYZ_B, ENERGY_B),
+    )
+    assert code == 0 and len(attempts) == 2
+    assert "E(B)-E(A) = -0.000950880819 Eh" in text
+    report = json.loads((tmp_path / "pair/comparison.json").read_bytes())
+    assert report["comparison_file"] in text
+    for label in ("A", "B"):
+        member = report["members"][label]
+        for key in ("source", "input", "output", "result"):
+            assert Path(member[key]).is_file() and member[key] in text
+        actual = Path(member["output"]).read_text().splitlines()
+        for key in ("scf_convergence", "electronic_energy", "normal_termination"):
+            row = member["evidence"][key]
+            assert row["text"] == actual[row["line"] - 1].strip()
+            assert f"L{row['line']} {row['text']}" in text
+        inp = Path(member["input"]).read_text().splitlines()
+        for row in member["input_evidence"]:
+            assert row["text"] == inp[row["line"] - 1]
+            assert row["text"] in text
+
+
+def test_failure_report_quotes_scf_failure_and_withholds_raw_failed_energy(compare_args):
+    excerpt = output_excerpt(XYZ_A, ENERGY_A).replace("SCF CONVERGED", "SCF NOT CONVERGED")
+    code, text, attempts = compare_with_outputs((*compare_args, "--summary"), excerpt)
+    assert code == 1 and len(attempts) == 1
+    assert "SCF NOT CONVERGED AFTER 5 CYCLES" in text
+    assert "not_started" in text and "unavailable" in text
+    assert ENERGY_A not in text

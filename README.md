@@ -58,8 +58,10 @@ py -3 scripts/package_orca_skill.py orca-fast --dest (Join-Path $codexDir 'skill
 
 ```powershell
 $job = Join-Path $codexDir 'skills/orca-fast/scripts/orca_job.py'
-py -3 $job compare --a A.xyz --b B.xyz --method PBE0 --basis def2-SVP --charge 0 --mult 1 --cores 1 --maxcore-mb 192 --out-dir jobs/comparison
+py -3 $job compare --summary --a A.xyz --b B.xyz --method PBE0 --basis def2-SVP --charge 0 --mult 1 --cores 1 --maxcore-mb 192 --out-dir jobs/comparison
 ```
+
+这条命令只调用本地 ORCA，直接运行消耗 0 个模型 token。终端报告给出能差、两个作业的文件路径和证据原文。程序读取结果时可省略 `--summary` 获取 JSON，完整比较记录位于 `jobs/comparison/comparison.json`。
 
 ## Windows 桌面入口与登录自启动
 

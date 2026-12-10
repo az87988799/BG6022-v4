@@ -17,7 +17,7 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
-from orca_compare import checked_member, energy_difference
+from orca_compare import checked_member, energy_difference, format_comparison
 from orca_evidence import parse_output
 from orca_summary import summarize
 
@@ -337,7 +337,7 @@ def compare_jobs(args) -> dict:
     for key, (source, raw, atoms, lines, conditions) in prepared.items():
         try:
             result = execute_job(directory / key, executable, "input.xyz", raw, lines, conditions)
-            members[key] = checked_member(source, atoms, lines[0][1:].split(), result)
+            members[key] = checked_member(source, atoms, lines[0][1:].split(), result, input_lines=lines)
         except (OSError, ValueError) as exc:
             members[key].update(status="failed", job_directory=str(directory / key), diagnostics={"error": str(exc)})
         if members[key]["status"] != "verified":
@@ -346,6 +346,7 @@ def compare_jobs(args) -> dict:
     report = {
         "direction": "E(B)-E(A)", "conditions": {k: v for k, v in conditions.items() if v is not None},
         "members": members, "verified": difference is not None, "difference": difference,
+        "comparison_file": str(directory / "comparison.json"),
     }
     (directory / "comparison.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
@@ -372,6 +373,7 @@ def main() -> int:
     compare = commands.add_parser("compare", help="compare two new fixed-geometry single points, returning E(B)-E(A)")
     compare.add_argument("--a", type=Path, required=True, help="reference XYZ in angstroms")
     compare.add_argument("--b", type=Path, required=True, help="second XYZ in angstroms")
+    compare.add_argument("--summary", action="store_true", help="print a short report with verbatim evidence lines")
     for command in (run, compare):
         required = command is compare
         command.add_argument("--out-dir", type=Path, required=True)
@@ -398,11 +400,13 @@ def main() -> int:
         selector.add_argument("--root", type=positive_int, help="select a singlet transition root (1-based) for --summary")
     args = parser.parse_args()
     if args.command == "compare":
+        if args.summary and os.name == "nt" and not sys.stdout.isatty() and hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
         try:
             comparison = compare_jobs(args)
         except (ValueError, OSError) as exc:
             parser.exit(2, f"{parser.prog}: {exc}\n")
-        print(json.dumps(comparison, separators=(",", ":")))
+        print(format_comparison(comparison) if args.summary else json.dumps(comparison, separators=(",", ":")))
         return 0 if comparison["verified"] else 1
     if (args.mode is not None or args.root is not None) and not args.summary:
         parser.error("--mode and --root require --summary")

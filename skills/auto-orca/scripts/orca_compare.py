@@ -18,7 +18,7 @@ def _same_geometry(atoms, geometry):
     return True
 
 
-def checked_member(source, atoms, keywords, result):
+def checked_member(source, atoms, keywords, result, *, input_lines=()):
     directory = Path(result["job_directory"])
     actual = result["conditions"]
     submitted = result["submitted_conditions"]
@@ -40,10 +40,20 @@ def checked_member(source, atoms, keywords, result):
     evidence = result["evidence"]
     used = ("keywords", "charge", "multiplicity", "evaluated_geometry", "scf_convergence", "electronic_energy",
             "normal_termination", "scf_failure", "scf_error", "error_termination", "solvent")
+    locations = {key: {"line": evidence[key]["line"]} for key in used if key in evidence}
+    for key in ("scf_convergence", "normal_termination", "scf_failure", "scf_error", "error_termination"):
+        if key in evidence:
+            locations[key]["text"] = evidence[key]["text"]
+    if verified:
+        locations["electronic_energy"]["text"] = evidence["electronic_energy"]["text"]
     member = {
         "source": str(source), "input": str(directory / "job.inp"), "output": str(directory / "job.out"),
+        "result": str(directory / "result.json"), "source_copy": str(directory / "input.xyz"),
+        "orca_version": result["orca_version"],
+        "input_evidence": [{"line": i, "text": line} for i, line in enumerate(input_lines, 1)
+                           if line.startswith(("!", "%", "* xyz "))],
         "process_exit_code": result["process_exit_code"], "status": "verified" if verified else "failed",
-        "checks": checks, "evidence": {key: {"line": evidence[key]["line"]} for key in used if key in evidence},
+        "checks": checks, "evidence": locations,
         "energy": result["quantities"]["electronic_energy"] if verified else None,
     }
     if not verified:
@@ -54,6 +64,46 @@ def checked_member(source, atoms, keywords, result):
         if "launch_error" in result:
             member["diagnostics"]["launch_error"] = result["launch_error"]
     return member
+
+
+def format_comparison(report):
+    difference = report["difference"]
+    if difference is None:
+        lines = [f"{report['direction']} unavailable"]
+    else:
+        delta, molar = (Decimal(difference[key]) for key in ("Eh", "kJ/mol"))
+        lines = [f"{report['direction']} = {delta:+} Eh = {molar:+} kJ/mol"]
+    c = report["conditions"]
+    lines.append(f"Fixed-geometry SP, {c['medium']}, {c['method']} {c.get('basis', '')}".rstrip() +
+                 f", charge {c['charge']}, multiplicity {c['multiplicity']}, {c['cores']} core(s), "
+                 f"MaxCore {c['maxcore_mb_per_process']} MB/process. XYZ in angstroms, electronic energies in Eh.")
+    for label, member in report["members"].items():
+        lines.append(f"{label} {member['status']} | XYZ {member['source']}")
+        if "input" in member:
+            settings = " | ".join(f"L{row['line']} {row['text']}" for row in member["input_evidence"])
+            lines.append(f"  Input {member['input']} | {settings}")
+            code = member["process_exit_code"]
+            lines.append(f"  Output {member['output']} | ORCA {member['orca_version'] or 'unknown'}, "
+                         f"exit {code if code is not None else 'unknown'}")
+            keys = ("scf_convergence", "electronic_energy", "normal_termination", "scf_failure",
+                    "scf_error", "error_termination")
+            quoted = set()
+            for key in keys:
+                row = member["evidence"].get(key, {})
+                if "text" in row and row["line"] not in quoted:
+                    lines.append(f"    L{row['line']} {row['text']}")
+                    quoted.add(row["line"])
+            if member["status"] == "verified":
+                geom = member["evidence"]["evaluated_geometry"]["line"]
+                lines.append(f"  Evaluated geometry at L{geom}, charge, multiplicity and model match the input.")
+            lines.append(f"  Result {member['result']}")
+        if member.get("missing"):
+            lines.append("  Missing: " + " | ".join(member["missing"]))
+        for key, text in member.get("diagnostics", {}).items():
+            if key not in member.get("evidence", {}):
+                lines.append(f"  {key}: {text}")
+    lines.append(f"Comparison {report['comparison_file']}")
+    return "\n".join(lines)
 
 
 def energy_difference(members):
