@@ -9,6 +9,7 @@ REPO = Path(__file__).resolve().parents[1]
 SHARED = REPO / "skills" / "auto-orca"
 COMMON_FILES = (
     "scripts/orca_job.py",
+    "scripts/orca_compare.py",
     "scripts/orca_evidence.py",
     "scripts/orca_summary.py",
     "scripts/bond_modes.py",

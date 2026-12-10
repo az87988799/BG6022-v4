@@ -54,6 +54,13 @@ py -3 scripts/package_orca_skill.py orca-fast --dest (Join-Path $codexDir 'skill
 
 省略 `--dest` 会在 `dist/skills/` 下生成可独立分发的目录。将命令中的名称改为 `auto-orca` 即可打包教学版。提交计算时，通过 `ORCA_EXE` 或 PATH 提供本机 ORCA；只读已有输出只需 Python。
 
+两份给定 XYZ 都需要气相单点时，下面的命令按 `E(B) − E(A)` 求电子能差。将计算条件换为题目指定值，`--out-dir` 使用新目录。
+
+```powershell
+$job = Join-Path $codexDir 'skills/orca-fast/scripts/orca_job.py'
+py -3 $job compare --a A.xyz --b B.xyz --method PBE0 --basis def2-SVP --charge 0 --mult 1 --cores 1 --maxcore-mb 192 --out-dir jobs/comparison
+```
+
 ## Windows 桌面入口与登录自启动
 
 本机虚拟环境和 `config.local.toml` 已准备好后，使用本机已有的 PowerShell 7（`pwsh`）安装当前用户的桌面与 Startup 快捷方式：

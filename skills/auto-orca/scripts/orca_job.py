@@ -10,12 +10,14 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
+from orca_compare import checked_member, energy_difference
 from orca_evidence import parse_output
 from orca_summary import summarize
 
@@ -98,6 +100,10 @@ def geometry_block(atoms: list[Atom], charge: int, mult: int) -> list[str]:
 
 
 def template_input(args, raw: bytes) -> tuple[list[str], dict]:
+    return render_xyz_input(args, parse_xyz(raw))
+
+
+def render_xyz_input(args, atoms: list[Atom]) -> tuple[list[str], dict]:
     if args.task not in TASK_KEYWORDS or not args.method or args.charge is None or args.mult is None:
         raise ValueError("--xyz requires --task (sp/opt/freq/optfreq), --method, --charge and --mult")
     if args.method == "r2SCAN-3c" and args.basis:
@@ -111,7 +117,6 @@ def template_input(args, raw: bytes) -> tuple[list[str], dict]:
             raise ValueError("--temperature applies to freq or optfreq thermochemistry")
         if not math.isfinite(args.temperature) or args.temperature <= 0:
             raise ValueError("--temperature must be a finite positive Kelvin temperature")
-    atoms = parse_xyz(raw)
     cores = args.cores or 1
     maxcore = args.maxcore_mb or 512
     words = [args.method, *([args.basis] if args.basis else []), TASK_KEYWORDS[args.task]]
@@ -277,10 +282,18 @@ def run_job(args) -> dict:
         source_name = "input.xyz"
     executable = locate_orca(args.orca)
     directory = args.out_dir.resolve()
+    return execute_job(directory, executable, source_name, raw, lines, conditions)
+
+
+def new_job_directory(directory: Path) -> None:
     try:
         directory.mkdir(parents=True, exist_ok=False)
     except FileExistsError:
         raise ValueError(f"job directory already exists: {directory}; choose a new --out-dir") from None
+
+
+def execute_job(directory, executable, source_name, raw, lines, conditions):
+    new_job_directory(directory)
     print(f"ORCA job: {directory}", file=sys.stderr, flush=True)
     (directory / source_name).write_bytes(raw)
     (directory / "job.inp").write_text("\n".join(lines) + "\n", encoding="ascii")
@@ -306,6 +319,38 @@ def run_job(args) -> dict:
     return result
 
 
+def compare_jobs(args) -> dict:
+    prepared = {}
+    for key, path in (("A", args.a), ("B", args.b)):
+        source = path.resolve(strict=True)
+        raw = source.read_bytes()
+        atoms = parse_xyz(raw)
+        lines, conditions = render_xyz_input(args, atoms)
+        prepared[key] = source, raw, atoms, lines, conditions
+    if Counter(atom.symbol for atom in prepared["A"][2]) != Counter(atom.symbol for atom in prepared["B"][2]):
+        raise ValueError("A and B must have the same elemental composition for a conformer energy difference")
+
+    executable = locate_orca(args.orca)
+    directory = args.out_dir.resolve()
+    new_job_directory(directory)
+    members = {key: {"source": str(source), "status": "not_started"} for key, (source, *_) in prepared.items()}
+    for key, (source, raw, atoms, lines, conditions) in prepared.items():
+        try:
+            result = execute_job(directory / key, executable, "input.xyz", raw, lines, conditions)
+            members[key] = checked_member(source, atoms, lines[0][1:].split(), result)
+        except (OSError, ValueError) as exc:
+            members[key].update(status="failed", job_directory=str(directory / key), diagnostics={"error": str(exc)})
+        if members[key]["status"] != "verified":
+            break
+    difference = energy_difference(members)
+    report = {
+        "direction": "E(B)-E(A)", "conditions": {k: v for k, v in conditions.items() if v is not None},
+        "members": members, "verified": difference is not None, "difference": difference,
+    }
+    (directory / "comparison.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
 def main() -> int:
     if os.name == "nt" and not sys.stderr.isatty():
         # Both chat hosts collect piped progress as UTF-8 on Windows.
@@ -324,18 +369,23 @@ def main() -> int:
     source = run.add_mutually_exclusive_group(required=True)
     source.add_argument("--xyz", type=Path, help="XYZ geometry in angstroms")
     source.add_argument("--input", type=Path, help="single-job TD-DFT input with inline coordinates")
-    run.add_argument("--out-dir", type=Path, required=True)
-    run.add_argument("--orca", type=Path, help="ORCA executable; otherwise use ORCA_EXE or PATH")
+    compare = commands.add_parser("compare", help="compare two new fixed-geometry single points, returning E(B)-E(A)")
+    compare.add_argument("--a", type=Path, required=True, help="reference XYZ in angstroms")
+    compare.add_argument("--b", type=Path, required=True, help="second XYZ in angstroms")
+    for command in (run, compare):
+        required = command is compare
+        command.add_argument("--out-dir", type=Path, required=True)
+        command.add_argument("--orca", type=Path, help="ORCA executable; otherwise use ORCA_EXE or PATH")
+        command.add_argument("--method", choices=METHODS, required=required)
+        command.add_argument("--basis", choices=BASES)
+        command.add_argument("--charge", type=int, required=required)
+        command.add_argument("--mult", type=positive_int, required=required)
+        command.add_argument("--cores", type=positive_int, help="ORCA processes (XYZ default 1)")
+        command.add_argument("--maxcore-mb", type=positive_int, help="MB per ORCA process (run default 512, compare 192)")
+        command.add_argument("--tightscf", action="store_true", help="add explicit TightSCF to the XYZ job")
+    compare.set_defaults(task="sp", scf_maxiter=None, opt_maxiter=None, temperature=None, maxcore_mb=192)
     run.add_argument("--task", choices=READ_TASKS)
-    run.add_argument("--method", choices=METHODS)
-    run.add_argument("--basis", choices=BASES)
-    run.add_argument("--charge", type=int)
-    run.add_argument("--mult", type=positive_int)
-    run.add_argument("--cores", type=positive_int, help="ORCA processes (XYZ default 1)")
-    run.add_argument("--maxcore-mb", type=positive_int, help="MB per ORCA process (XYZ default 512)")
     run.add_argument("--temperature", type=float, help="set the thermochemistry temperature in kelvin")
-    run.add_argument("--tightscf", action="store_true",
-                     help="add explicit TightSCF to the XYZ job (otherwise use ORCA defaults)")
     run.add_argument("--scf-maxiter", type=positive_int, help="set an explicit SCF iteration limit")
     run.add_argument("--opt-maxiter", type=positive_int, help="set an explicit geometry optimization iteration limit")
     read = commands.add_parser("read", help="inspect an existing output and associated evidence")
@@ -347,6 +397,13 @@ def main() -> int:
         selector.add_argument("--mode", type=int, help="select an ORCA mode number (0-based) for --summary")
         selector.add_argument("--root", type=positive_int, help="select a singlet transition root (1-based) for --summary")
     args = parser.parse_args()
+    if args.command == "compare":
+        try:
+            comparison = compare_jobs(args)
+        except (ValueError, OSError) as exc:
+            parser.exit(2, f"{parser.prog}: {exc}\n")
+        print(json.dumps(comparison, separators=(",", ":")))
+        return 0 if comparison["verified"] else 1
     if (args.mode is not None or args.root is not None) and not args.summary:
         parser.error("--mode and --root require --summary")
     if args.mode is not None and (args.mode < 0 or args.task not in ("freq", "optfreq")):
