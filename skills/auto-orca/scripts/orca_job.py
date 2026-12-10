@@ -13,7 +13,11 @@ import shutil
 import subprocess
 import sys
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 from orca_evidence import parse_output
+from orca_summary import summarize
 
 ELEMENTS = (
     "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co "
@@ -235,18 +239,25 @@ def output_digest(output: Path) -> str:
     return digest.hexdigest()
 
 
-def read_job(output: Path, task: str) -> dict:
+def read_job(output: Path, task: str, *, include_receipt: bool = False) -> dict:
     code = None
+    matched_receipt = {}
     receipt_path = output.with_name("result.json")
     if output.name == "job.out" and receipt_path.is_file():
         try:
             receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-        except (UnicodeError, json.JSONDecodeError):
+        except (OSError, UnicodeError, json.JSONDecodeError):
             receipt = {}
-        if isinstance(receipt, dict) and type(receipt.get("process_exit_code")) is int:
-            if receipt.get("output_sha256") == output_digest(output):
+        if isinstance(receipt, dict) and receipt.get("output_sha256") == output_digest(output):
+            matched_receipt = receipt
+            if type(receipt.get("process_exit_code")) is int:
                 code = receipt["process_exit_code"]
-    return parse_output(output, code, task)
+    result = parse_output(output, code, task)
+    if include_receipt:
+        for key in ("submitted_conditions", "launch_error"):
+            if key in matched_receipt:
+                result[key] = matched_receipt[key]
+    return result
 
 
 def run_job(args) -> dict:
@@ -330,12 +341,31 @@ def main() -> int:
     read = commands.add_parser("read", help="inspect an existing output and associated evidence")
     read.add_argument("--output", required=True, type=Path)
     read.add_argument("--task", required=True, choices=READ_TASKS)
+    for command in (run, read):
+        command.add_argument("--summary", action="store_true", help="print checked quantities and source lines")
+        selector = command.add_mutually_exclusive_group()
+        selector.add_argument("--mode", type=int, help="select an ORCA mode number (0-based) for --summary")
+        selector.add_argument("--root", type=positive_int, help="select a singlet transition root (1-based) for --summary")
     args = parser.parse_args()
+    if (args.mode is not None or args.root is not None) and not args.summary:
+        parser.error("--mode and --root require --summary")
+    if args.mode is not None and (args.mode < 0 or args.task not in ("freq", "optfreq")):
+        parser.error("--mode requires a nonnegative mode number and --task freq or optfreq")
+    if args.root is not None and not (args.task == "tddft" or getattr(args, "input", None)):
+        parser.error("--root requires a TD-DFT job")
     try:
-        result = (run_job(args) if args.command == "run"
-                  else read_job(args.output.resolve(strict=True), args.task))
+        if args.command == "run":
+            result = run_job(args)
+            output = Path(result["job_directory"]) / "job.out"
+        else:
+            output = args.output.resolve(strict=True)
+            result = read_job(output, args.task, include_receipt=args.summary)
     except (ValueError, OSError) as exc:
         parser.exit(2, f"{parser.prog}: {exc}\n")
+    if args.summary:
+        brief = summarize(result, output, args.mode, args.root)
+        print(json.dumps(brief, separators=(",", ":")))
+        return 0 if result["checks"]["task_verified"] and brief["answerable"]["requested_quantity"] else 1
     print(json.dumps(result, indent=2))
     return 0 if result["checks"]["task_verified"] else 1
 

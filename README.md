@@ -43,6 +43,17 @@ Linux 后端需要本地 Docker Desktop/WSL2 及已构建的私有镜像，镜�
 
 项目仅启用精确的 ORCA `6.1.1`；未知版本后缀、重复或含混版本证据会拒绝准入。第三方要求的最低兼容版本不等于本项目已验证范围。
 
+## 独立 ORCA skills
+
+已有计算条件、希望直接取数或核查输出时可用 `orca-fast`，初学者教学使用 `auto-orca`。从仓库根目录运行以下命令，将所选 skill 连同同版本的作业脚本、证据解析器和参考资料安装到 Codex。目标 skill 目录须为新目录。
+
+```powershell
+$codexDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+py -3 scripts/package_orca_skill.py orca-fast --dest (Join-Path $codexDir 'skills')
+```
+
+省略 `--dest` 会在 `dist/skills/` 下生成可独立分发的目录。将命令中的名称改为 `auto-orca` 即可打包教学版。提交计算时，通过 `ORCA_EXE` 或 PATH 提供本机 ORCA；只读已有输出只需 Python。
+
 ## Windows 桌面入口与登录自启动
 
 本机虚拟环境和 `config.local.toml` 已准备好后，使用本机已有的 PowerShell 7（`pwsh`）安装当前用户的桌面与 Startup 快捷方式：

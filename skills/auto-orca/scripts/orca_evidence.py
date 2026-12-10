@@ -41,6 +41,12 @@ def _index(lines):
             marks[key].append(i)
         elif SCF.fullmatch(heading):
             marks["scf"].append(i)
+            if "NOT CONVERGED" in heading.upper():
+                marks["scf_failure"].append(i)
+        elif line.lower().startswith("orca finished by error termination"):
+            marks["error_termination"].append(i)
+        elif "the scf has not converged" in line.lower() and line.startswith("[file "):
+            marks["scf_error"].append(i)
         elif line.startswith("FINAL SINGLE POINT ENERGY"):
             marks["energy"].append(i)
         elif re.match(r"Program Version\s+\d", line):
@@ -59,17 +65,31 @@ def _index(lines):
             marks["dipole"].append(i)
         elif m := re.match(r"Number of atoms\s+\.{2,}\s*(\d+)\s*$", line):
             conditions["atom_count"] = int(m[1])
+            marks["atom_count"].append(i)
         elif m := re.match(r"Number of roots to be determined\s+\.{2,}\s*(\d+)\s*$", line):
             conditions["roots"] = int(m[1])
+            marks["roots"].append(i)
+        elif m := re.fullmatch(r"Tamm-Dancoff approximation\s+\.{2,}\s+(operative|not operative)", line, re.I):
+            conditions["tda"] = m[1].lower() == "operative"
+            marks["tda"].append(i)
+        elif m := re.fullmatch(r"Maximum # iterations\s+MaxIter\s+\.{2,}\s+(\d+)", line):
+            conditions["scf_maxiter"] = int(m[1])
+            marks["scf_maxiter"].append(i)
+        elif m := re.fullmatch(r"Solvent:\s+\.{2,}\s+(\S.*)", line):
+            conditions["solvent"] = m[1]
+            marks["solvent"].append(i)
         elif m := re.match(r"Total Charge\s+Charge\s+\.{2,}\s*(-?\d+)\s*$", line):
             conditions["charge"] = int(m[1])
+            marks["charge"].append(i)
         elif m := re.match(r"Multiplicity\s+Mult\s+\.{2,}\s*(\d+)\s*$", line):
             conditions["multiplicity"] = int(m[1])
+            marks["multiplicity"].append(i)
         elif m := re.match(r"\|\s*\d+>\s*(.*)$", line):
             conditions["input_echo_lines"].append(m[1])
             entry = m[1].partition("#")[0].strip()
             if entry.startswith("!"):
                 conditions["keywords"].extend(entry[1:].split())
+                marks["keywords"].append(i)
             elif re.search(r"\$(?:new_?job)|^\s*%compound\b", entry, re.I):
                 marks["multi_input"].append(i)
             if re.search(r"\bconstraints\b", entry, re.I):
@@ -195,7 +215,9 @@ def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
     def after(key, start, stop):
         return [i for i in marks[key] if start < i < stop]
 
-    for key in ("normal", "version", "opt_convergence", "opt_failure", "freq", "ir", "transitions", "input"):
+    for key in ("normal", "version", "opt_convergence", "opt_failure", "freq", "ir", "transitions", "input",
+                "scf_failure", "scf_error", "error_termination", "atom_count", "roots", "tda", "charge",
+                "multiplicity", "keywords", "constraints", "scf_maxiter", "solvent"):
         if marks[key]:
             cite({"normal": "normal_termination", "version": "orca_version"}.get(key, key), marks[key][-1])
     version = lines[marks["version"][0]].split()[2] if marks["version"] else None
@@ -208,7 +230,7 @@ def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
     ambiguous |= any(i > first_scf for key in ("banner", "input", "version") for i in marks[key])
     ambiguous |= any(i > end for key in ("scf", "energy", "coordinates", "freq", "transitions", "opt_cycle")
                      for i in marks[key])
-    finished = exit_code in (None, 0) and normal and not ambiguous
+    finished = exit_code in (None, 0) and normal and not ambiguous and not marks["error_termination"]
     opt = bool(marks["opt_cycle"] or marks["opt_convergence"] or marks["opt_failure"])
     freq = bool(marks["freq"])
     td = bool(marks["transitions"])
@@ -240,7 +262,8 @@ def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
         cite("scf_convergence", scfs[-1])
     if energies:
         cite("electronic_energy", energies[-1])
-    energy_ok = bool(finished and scf and energy and scfs[0] < energies[0])
+    energy_ok = bool(finished and scf and energy and scfs[0] < energies[0]
+                     and not after("scf_error", start, stop))
     if energy_ok:
         quantities["electronic_energy"] = {"value": energy[1], "unit": "Eh"}
 
@@ -340,6 +363,8 @@ def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
         missing.append("A unique normal termination was not confirmed.")
     if ambiguous:
         missing.append("The records cannot be attributed to one ORCA job.")
+    if marks["error_termination"]:
+        missing.append("ORCA reported error termination; see evidence.error_termination.")
     if not scf or not energy_ok:
         missing.append("Converged SCF followed by a single final electronic energy in the requested evaluation was not verified.")
     if task in ("opt", "optfreq") and not opt_ok:
