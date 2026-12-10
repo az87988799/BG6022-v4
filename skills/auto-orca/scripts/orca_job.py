@@ -2,16 +2,16 @@
 
 import argparse
 import codecs
-from dataclasses import dataclass
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 
 if __name__ == "__main__":
     sys.dont_write_bytecode = True

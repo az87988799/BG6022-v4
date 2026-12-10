@@ -56,11 +56,12 @@ def summarize(result: dict, output: Path, mode: int | None = None, root: int | N
             answerable["requested_quantity"] = answerable["selected_mode"]
 
     if task == "tddft":
-        relevant_checks.append("singlet_transitions_complete")
-        locations.update(("transitions", "tda", "roots", "evaluated_geometry"))
+        relevant_checks.extend(("response_converged", "singlet_roots_verified", "singlet_transitions_complete"))
+        locations.update(("transitions", "tda", "roots", "evaluated_geometry", "response_module",
+                          "response_solver", "response_convergence", "singlet_states"))
         rows = full.get("singlet_transitions", {}).get("rows", [])
         if "transitions" in source:
-            brief = {"table": source["transitions"]["text"], "rows_read": len(rows)}
+            brief = {"table": source["transitions"]["text"], "rows_read": result.get("transition_rows_read")}
             quantities["singlet_transitions"] = brief
         if root is not None:
             answerable["selected_root"] = bool(checks["singlet_transitions_complete"] and root <= len(rows))
@@ -71,7 +72,8 @@ def summarize(result: dict, output: Path, mode: int | None = None, root: int | N
                 missing.append(f"Root {root} was not verified in a complete electric-dipole singlet table.")
             answerable["requested_quantity"] = answerable["selected_root"]
 
-    diagnostics = {k: source[k]["text"] for k in ("scf_failure", "scf_error", "error_termination", "opt_failure")
+    diagnostics = {k: source[k]["text"] for k in ("scf_failure", "scf_error", "error_termination", "opt_failure",
+                                                  "response_failure", "response_spin_mismatch")
                    if k in source}
     if diagnostics:
         answerable["failure_diagnosis"] = checks["single_job_scope"]
@@ -91,6 +93,8 @@ def summarize(result: dict, output: Path, mode: int | None = None, root: int | N
     }
     if diagnostics:
         summary["diagnostics"] = diagnostics
+    if "constraints" in source and task in ("opt", "freq", "optfreq"):
+        summary["constraint_note"] = "Optimization constraints are recorded. A free local minimum is unverified."
     if "launch_error" in result:
         summary["launch_error"] = result["launch_error"]
     return summary

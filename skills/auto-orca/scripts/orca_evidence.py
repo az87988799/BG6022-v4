@@ -7,7 +7,6 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-
 NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][-+]?\d+)?"
 ENERGY = re.compile(rf"FINAL SINGLE POINT ENERGY\s+({NUMBER})")
 SCF = re.compile(r"SCF (NOT )?CONVERGED AFTER\s+\d+\s+CYCLES?", re.I)
@@ -26,6 +25,14 @@ HEADINGS = {
     "OPTIMIZATION RUN DONE": "opt_end",
     "VIBRATIONAL FREQUENCIES": "freq",
     "IR SPECTRUM": "ir",
+    "ORCA TD-DFT/TDA CALCULATION": "td_module",
+    "ORCA TD-DFT CALCULATION": "td_module",
+    "DAVIDSON-DIAGONALIZATION": "td_solver",
+    "RPA-DIAGONALIZATION": "td_solver",
+    "CONVERGENCE OF RESIDUAL NORM REACHED": "td_converged",
+    "CONVERGENCE OF ENERGIES REACHED": "td_converged",
+    "DAVIDSON DONE": "td_done",
+    "ORCA-CIS/TD-DFT FINISHED WITHOUT ERROR": "td_end",
     "ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS": "transitions",
     "ORCA TERMINATED NORMALLY": "normal",
 }
@@ -57,6 +64,12 @@ def _index(lines):
             marks["opt_cycle"].append(i)
         elif heading.lower().startswith("the optimization did not converge"):
             marks["opt_failure"].append(i)
+        elif line.startswith("Imposing constraints:"):
+            marks["constraints"].append(i)
+        elif re.fullmatch(r"TD-DFT(?:/TDA)? EXCITED STATES \([^)]+\)", heading):
+            marks["td_states"].append(i)
+        elif re.match(r"Hartree-Fock type\s+HFTyp\s+\.{2,}", line):
+            marks["reference_type"].append(i)
         elif re.match(r"JOB NUMBER\s+\d+", heading, re.I):
             marks["job_number"].append(i)
         elif line.startswith("THERMOCHEMISTRY AT "):
@@ -69,7 +82,7 @@ def _index(lines):
         elif m := re.match(r"Number of roots to be determined\s+\.{2,}\s*(\d+)\s*$", line):
             conditions["roots"] = int(m[1])
             marks["roots"].append(i)
-        elif m := re.fullmatch(r"Tamm-Dancoff approximation\s+\.{2,}\s+(operative|not operative)", line, re.I):
+        elif m := re.fullmatch(r"Tamm-Dancoff approximation\s+\.{2,}\s+(operative|deactivated|not operative)", line, re.I):
             conditions["tda"] = m[1].lower() == "operative"
             marks["tda"].append(i)
         elif m := re.fullmatch(r"Maximum # iterations\s+MaxIter\s+\.{2,}\s+(\d+)", line):
@@ -196,6 +209,69 @@ def _thermochemistry(lines, start, stop):
             energy = {"unit": "Eh", "value": m[1], "line": i + 1}
     if energy and temperature and pressure:
         return dict(energy, temperature_K=temperature, pressure_atm=pressure, **model)
+
+
+def _td_response(lines, marks, roots, first_scf, end, cite):
+    """Bind a restricted singlet response to its solver and electric-dipole output."""
+    if len(marks["td_module"]) != 1:
+        return False, False
+    module = marks["td_module"][0]
+    cite("response_module", module)
+    stops = [i for i in marks["td_end"] if module < i < end]
+    stop = stops[0] if stops else end
+    failure = re.compile(
+        r"\b(?:not (?:fully )?converged|did not converge|failed to (?:converge|(?:reach|achieve) convergence)|"
+        r"convergence.{0,50}(?:not (?:reached|achieved)|failed)|not all roots.{0,30}converged)\b", re.I)
+    for i in range(module + 1, stop):
+        if failure.search(lines[i]):
+            cite("response_failure", i)
+            return False, False
+
+    def section(key):
+        indices = [i for i in marks[key] if module < i < stop]
+        return indices[0] if len(indices) == 1 else None
+
+    solver, done = section("td_solver"), section("td_done")
+    if solver is None:
+        return False, False
+    cite("response_solver", solver)
+    tda = "/TDA" in lines[module]
+    solver_heading = "DAVIDSON-DIAGONALIZATION" if tda else "RPA-DIAGONALIZATION"
+    if (lines[solver] != solver_heading or done is None or not first_scf < module < solver < done):
+        return False, False
+    convergence = [i for i in marks["td_converged"] if solver < i < done]
+    if not convergence:
+        return False, False
+    cite("response_convergence", convergence[-1])
+    states, table, roots_line = section("td_states"), section("transitions"), section("roots")
+    if (len(stops) != 1 or states is None or table is None or roots_line is None
+            or not done < states < table or not solver < roots_line < convergence[0]):
+        return True, False
+    state_heading = ("TD-DFT/TDA" if tda else "TD-DFT") + " EXCITED STATES (SINGLETS)"
+    if lines[states] != state_heading:
+        cite("response_spin_mismatch", states)
+        return True, False
+    cite("singlet_states", states)
+    references = [i for i in marks["reference_type"] if i < first_scf]
+    spins = [i for i in marks["multiplicity"] if i < first_scf]
+    if len(references) != 1 or len(spins) != 1:
+        return True, False
+    if lines[references[0]].split()[-1] not in ("RHF", "RKS"):
+        cite("response_spin_mismatch", references[0])
+        return True, False
+    if lines[spins[0]].split()[-1] != "1":
+        cite("response_spin_mismatch", spins[0])
+        return True, False
+    state_count = 0
+    for i in range(states + 1, table):
+        line = lines[i]
+        if re.match(r"STATE\s+\d+:", line):
+            row = re.fullmatch(r"STATE\s+(\d+):\s+E=.+\s+Mult\s+(\d+)", line)
+            state_count += 1
+            if not row or int(row[1]) != state_count or int(row[2]) != 1:
+                cite("response_spin_mismatch", i)
+                return True, False
+    return True, bool(roots and int(lines[roots_line].split()[-1]) == roots == state_count)
 
 
 def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
@@ -334,24 +410,30 @@ def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
                 quantities["dipole_magnitude"] = {"unit": "D", "value": m[1], "line": i + 1}
 
     td_ok = False
-    if energy_ok and td:
-        rows = []
+    td_checks = {}
+    rows = []
+    if td or task == "tddft":
+        roots = conditions.get("roots")
+        response, singlets = (False, False) if ambiguous else _td_response(lines, marks, roots, first_scf, end, cite)
+        td_checks = {"response_converged": response, "singlet_roots_verified": singlets}
+    if td and not ambiguous:
         specs = _table_rows(lines, marks["transitions"][0], TRANSITION,
                             ["Transition", "Energy", "Energy", "Wavelength", "fosc(D2)"],
                             ["(eV)", "(cm-1)", "(nm)"])
         for i, m in specs:
             rows.append({"initial": m[1], "final": m[2], "energy_eV": float(m[3]),
                          "wavelength_nm": float(m[4]), "oscillator_strength": float(m[5]), "line": i + 1})
-        if rows:
+        td_ok = bool(energy_ok and response and singlets and roots == len(rows) and all(
+            int(row["final"].split("-")[0]) == number for number, row in enumerate(rows, 1)))
+        if td_ok:
             quantities["singlet_transitions"] = {"rows": rows}
-            roots = conditions.get("roots")
-            td_ok = bool(roots and [int(r["final"].split("-")[0]) for r in rows] == list(range(1, roots + 1)))
 
     checks = {
         "process_succeeded": None if exit_code is None else exit_code == 0,
         "single_job_scope": not ambiguous, "scf_converged": scf, "energy_verified": energy_ok,
         "optimization_converged": opt_ok, "frequency_complete": frequency_ok,
         "local_minimum": minimum, "singlet_transitions_complete": td_ok,
+        **td_checks,
     }
     checks["task_verified"] = {
         "sp": energy_ok and fixed_sp, "opt": opt_ok, "freq": frequency_ok,
@@ -374,6 +456,10 @@ def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
     if task in ("freq", "optfreq") and not frequency_ok:
         missing.append("A complete 3N frequency table for the evaluated geometry was not verified.")
     if task == "tddft" and not td_ok:
+        if not response:
+            missing.append("Response-solver convergence was not verified in the TD-DFT module.")
+        elif not singlets:
+            missing.append("A matching restricted singlet reference and state list were not verified.")
         missing.append("The full electric-dipole singlet transition table and its units were not verified.")
     if task == "sp" and not fixed_sp:
         missing.append("The output is not a verified fixed-geometry single point.")
@@ -381,4 +467,5 @@ def parse_output(output: Path, exit_code: int | None, task: str) -> dict:
         "process_exit_code": exit_code, "normal_termination": normal, "orca_version": version,
         "requested_task": task, "observed_task": observed, "conditions": conditions,
         "checks": checks, "quantities": quantities, "evidence": evidence, "missing": missing,
+        **({"transition_rows_read": len(rows)} if td and not ambiguous else {}),
     }

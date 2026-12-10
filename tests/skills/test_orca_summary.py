@@ -1,0 +1,232 @@
+"""Replay fixed outputs through both public CLI views without launching ORCA."""
+
+import hashlib
+import importlib
+import io
+import json
+import shutil
+import sys
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+
+REPO = Path(__file__).resolve().parents[2]
+SCRIPTS = REPO / "skills" / "auto-orca" / "scripts"
+FIXTURES = REPO / "tests" / "fixtures"
+SP = FIXTURES / "phase_a" / "real_water_sp" / "stdout.out"
+OPT = FIXTURES / "phase_b" / "independent" / "methane-opt-reference" / "stdout.out"
+FAILED = FIXTURES / "phase_a" / "real_water_scf_limit" / "stdout.out"
+# A small artificial diatomic spectrum to exercise all three curvature outcomes.
+# The separately recorded replay uses the complete original ORCA spectra.
+FREQUENCY_EXCERPT = """THE OPTIMIZATION HAS CONVERGED
+FINAL ENERGY EVALUATION AT THE STATIONARY POINT
+CARTESIAN COORDINATES (ANGSTROEM)
+H 0.0 0.0 0.0
+H 0.0 0.0 0.74
+
+SCF CONVERGED AFTER 3 CYCLES
+FINAL SINGLE POINT ENERGY -1.000000000000
+VIBRATIONAL FREQUENCIES
+0: 0.00 cm**-1
+1: 0.00 cm**-1
+2: 0.00 cm**-1
+3: 0.00 cm**-1
+4: 0.00 cm**-1
+5: 4000.42 cm**-1
+
+IR SPECTRUM
+ Mode freq eps Int T**2
+ cm**-1 L/(mol*cm) km/mol a.u.
+ 5: 4000.42 0.0 1.25 0.01
+****ORCA TERMINATED NORMALLY****
+"""
+TD = (REPO / "docs/acceptance/code-as-tools-step7-refreeze-1/evidence/T4/data/artifacts"
+      / "artifact_d0c89ec90a204aef904e75fedb2e456b/files/stdout.out")
+
+
+def invoke(*args):
+    with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+        job = importlib.import_module("orca_job")
+        stdout = io.StringIO()
+        with io.TextIOWrapper(io.BytesIO(), encoding="utf-8") as stderr:
+            with patch.object(sys, "argv", ["orca_job.py", *map(str, args)]):
+                with redirect_stdout(stdout), redirect_stderr(stderr):
+                    code = job.main()
+        return code, json.loads(stdout.getvalue())
+
+
+def snapshot(directory):
+    return {f.name: f.read_bytes() for f in directory.iterdir()}
+
+
+class SummaryContracts(unittest.TestCase):
+    def test_read_is_immutable_and_preserves_evidence_from_success_partial_and_failure(self):
+        for fixture, task, passed in [(SP, "sp", True), (OPT, "optfreq", False), (FAILED, "sp", False)]:
+            with self.subTest(fixture=fixture), TemporaryDirectory() as temp:
+                directory = Path(temp)
+                output = directory / "job.out"
+                shutil.copyfile(fixture, output)
+                before = snapshot(directory)
+                args = ("read", "--output", output, "--task", task)
+                with patch("subprocess.Popen", side_effect=AssertionError("read launched a process")):
+                    full_code, full = invoke(*args)
+                    code, summary = invoke(*args, "--summary")
+                self.assertEqual(snapshot(directory), before)
+                self.assertEqual(code, full_code)
+                self.assertEqual(code == 0, passed)
+                self.assertTrue(Path(summary["output"]).samefile(output))
+                self.assertIsNone(summary["process_exit_code"])
+                self.assertEqual(summary["requested_task"], task)
+                self.assertEqual(summary["observed_task"], full["observed_task"])
+                self.assertEqual(summary["normal_termination"], full["normal_termination"])
+                self.assertEqual(summary["missing"], full["missing"])
+                for key, value in summary["checks"].items():
+                    if key in full["checks"]:
+                        self.assertEqual(value, full["checks"][key], key)
+                self.assertNotIn("input_echo_lines", json.dumps(summary))
+                self.assertNotIn('"atoms": [', json.dumps(summary))
+                lines = output.read_text(encoding="utf-8-sig").splitlines()
+                for key, number in summary["evidence_lines"].items():
+                    if key in full["evidence"]:
+                        self.assertEqual(number, full["evidence"][key]["line"])
+                        self.assertEqual(lines[number - 1].strip(), full["evidence"][key]["text"])
+                if fixture == SP:
+                    value = {"value": "-74.962991615317", "unit": "Eh"}
+                    self.assertEqual(full["quantities"]["electronic_energy"], value)
+                    self.assertEqual(summary["quantities"]["electronic_energy"]["value"], value["value"])
+                    self.assertEqual(summary["quantities"]["electronic_energy"]["unit"], value["unit"])
+                    self.assertIn(value["value"], lines[summary["evidence_lines"]["electronic_energy"] - 1])
+                elif fixture == OPT:
+                    self.assertTrue(summary["checks"]["optimization_converged"])
+                    self.assertFalse(summary["checks"]["frequency_complete"])
+                    self.assertIsNone(summary["checks"]["local_minimum"])
+                    self.assertIn("CARTESIAN COORDINATES", lines[summary["evidence_lines"]["final_geometry"] - 1])
+                else:
+                    self.assertFalse(summary["checks"]["energy_verified"])
+                    self.assertNotIn("electronic_energy", summary["quantities"])
+                    self.assertIn("SCF NOT CONVERGED", lines[summary["evidence_lines"]["scf_convergence"] - 1])
+
+    def test_failed_scf_with_an_energy_line_does_not_deliver_the_energy(self):
+        with TemporaryDirectory() as temp:
+            output = Path(temp) / "external.out"
+            data = SP.read_bytes().replace(b"SCF CONVERGED AFTER", b"SCF NOT CONVERGED AFTER")
+            output.write_bytes(data)
+            code, summary = invoke("read", "--output", output, "--task", "sp", "--summary")
+            self.assertEqual(code, 1)
+            self.assertTrue(summary["normal_termination"])
+            self.assertFalse(summary["checks"]["energy_verified"])
+            self.assertNotIn("electronic_energy", summary["quantities"])
+
+    def test_ir_selector_preserves_one_mode_units_and_curvature(self):
+        for wave, minimum in [("4000.42", True), ("-31.28", False), ("0.00", None)]:
+            with self.subTest(wave=wave), TemporaryDirectory() as temp:
+                output = Path(temp) / "example.out"
+                output.write_text(FREQUENCY_EXCERPT.replace("4000.42", wave), encoding="utf-8")
+                args = ("read", "--output", output, "--task", "optfreq")
+                full = invoke(*args)[1]["quantities"]
+                code, summary = invoke(*args, "--summary", "--mode", 5)
+                self.assertEqual(code, 0)
+                self.assertIs(summary["checks"]["local_minimum"], minimum)
+                self.assertIs(summary["answerable"]["selected_mode"], True)
+                frequencies = summary["quantities"]["frequencies"]
+                self.assertEqual(frequencies["selected_mode"], full["frequencies"]["rows"][5])
+                self.assertEqual(frequencies["unit"], "cm^-1")
+                self.assertEqual(frequencies["imaginary_modes"], full["frequencies"]["imaginary_modes"])
+                ir = summary["quantities"]["ir_intensity"]
+                self.assertEqual(ir["table"], "IR SPECTRUM")
+                self.assertEqual(ir["unit"], "km/mol")
+                for key, value in full["ir_intensities"]["rows"][0].items():
+                    self.assertEqual(ir[key], value)
+                self.assertNotIn("rows", frequencies)
+                missing = invoke(*args, "--summary", "--mode", 6)[1]
+                self.assertFalse(missing["answerable"]["requested_quantity"])
+                self.assertNotIn("selected_mode", missing["quantities"]["frequencies"])
+
+    def test_transition_selector_cites_only_the_requested_electric_dipole_row(self):
+        args = ("read", "--output", TD, "--task", "tddft")
+        full = invoke(*args)[1]
+        code, summary = invoke(*args, "--summary", "--root", 2)
+        self.assertEqual(code, 0)
+        table = summary["quantities"]["singlet_transitions"]
+        self.assertEqual(table["selected_root"], full["quantities"]["singlet_transitions"]["rows"][1])
+        row = table["selected_root"]
+        self.assertEqual((row["energy_eV"], row["wavelength_nm"], row["oscillator_strength"]),
+                         (7.464499, 166.1, 0.023781213))
+        self.assertEqual(table["oscillator_strength_unit"], "dimensionless")
+        self.assertIn("TRANSITION ELECTRIC DIPOLE MOMENTS", table["table"])
+        self.assertIn("2-1A", TD.read_text(encoding="utf-8").splitlines()[row["line"] - 1])
+        self.assertNotIn("rows", table)
+        absent = invoke(*args, "--summary", "--root", 6)[1]
+        self.assertFalse(absent["answerable"]["requested_quantity"])
+        self.assertNotIn("selected_root", absent["quantities"]["singlet_transitions"])
+
+    def test_runtime_optimization_constraint_keeps_free_minimum_unknown(self):
+        with TemporaryDirectory() as temp:
+            output = Path(temp) / "constrained.out"
+            # ORCA's native optimization diagnostic can survive a missing input echo.
+            output.write_text("Imposing constraints:\n" + FREQUENCY_EXCERPT, encoding="utf-8")
+            code, summary = invoke("read", "--output", output, "--task", "optfreq", "--summary")
+            self.assertEqual(code, 0)
+            self.assertTrue(summary["checks"]["optimization_converged"])
+            self.assertTrue(summary["checks"]["frequency_complete"])
+            self.assertIsNone(summary["checks"]["local_minimum"])
+            self.assertFalse(summary["answerable"]["local_minimum"])
+            self.assertEqual(summary["evidence_lines"]["constraints"], 1)
+
+    def test_transition_table_alone_cannot_qualify_an_excited_state(self):
+        original = TD.read_text(encoding="utf-8")
+        for before, after in [
+            ("CONVERGENCE OF ENERGIES REACHED", "DAVIDSON FAILED TO REACH CONVERGENCE"),
+            ("CONVERGENCE OF ENERGIES REACHED", ""),
+            ("*** DAVIDSON DONE ***", "DAVIDSON FAILED TO REACH CONVERGENCE\n*** DAVIDSON DONE ***"),
+            ("TD-DFT EXCITED STATES (SINGLETS)", "TD-DFT EXCITED STATES (TRIPLETS)"),
+        ]:
+            with self.subTest(after=after), TemporaryDirectory() as temp:
+                self.assertEqual(original.count(before), 1)
+                output = Path(temp) / "incomplete-td.out"
+                output.write_text(original.replace(before, after), encoding="utf-8")
+                code, summary = invoke("read", "--output", output, "--task", "tddft", "--summary", "--root", 2)
+                self.assertEqual(code, 1)
+                self.assertTrue(summary["checks"]["scf_converged"])
+                self.assertFalse(summary["checks"]["singlet_transitions_complete"])
+                self.assertFalse(summary["answerable"]["selected_root"])
+                self.assertNotIn("selected_root", summary["quantities"].get("singlet_transitions", {}))
+                if "FAILED" in after:
+                    line = summary["evidence_lines"]["response_failure"]
+                    self.assertIn("FAILED", output.read_text(encoding="utf-8").splitlines()[line - 1])
+
+    def test_summary_run_persists_full_receipt_and_read_checks_its_output_binding(self):
+        with TemporaryDirectory() as temp:
+            directory = Path(temp)
+            output_dir = directory / "one"
+            source = directory / "water.xyz"
+            shutil.copyfile(SP.with_name("geometry.xyz"), source)
+
+            def replay(argv, **kwargs):
+                kwargs["stdout"].write(SP.read_bytes())
+                return SimpleNamespace(returncode=0)
+
+            with patch("subprocess.run", side_effect=replay) as launch:
+                code, summary = invoke("run", "--xyz", source, "--method", "PBE0",
+                                       "--basis", "def2-SVP", "--task", "sp", "--charge", 0,
+                                       "--mult", 1, "--orca", sys.executable, "--maxcore-mb", 192,
+                                       "--out-dir", output_dir, "--summary")
+                self.assertEqual(code, 0)
+                output = output_dir / "job.out"
+                receipt = json.loads(output.with_name("result.json").read_bytes())
+                self.assertIn("input_echo_lines", receipt["conditions"])
+                self.assertIn("atoms", receipt["quantities"]["evaluated_geometry"])
+                self.assertEqual(receipt["output_sha256"], hashlib.sha256(output.read_bytes()).hexdigest())
+                self.assertEqual(summary["process_exit_code"], 0)
+                args = ("read", "--output", output, "--task", "sp", "--summary")
+                self.assertEqual(invoke(*args)[1]["process_exit_code"], 0)
+                output.write_bytes(output.read_bytes() + b"\n")
+                self.assertIsNone(invoke(*args)[1]["process_exit_code"])
+                launch.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
